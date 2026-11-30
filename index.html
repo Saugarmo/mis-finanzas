@@ -806,7 +806,7 @@ function banners(){
 function screenHome(){
   const name=(S.settings.name||'').trim()||'Saúl';
   const hr=new Date().getHours();
-  const saludo=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
+  const saludo=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches';
   const soon=upcoming().some(u=>u.days<=3);
   let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
   h+=reflexionHtml();
