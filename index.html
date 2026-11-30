@@ -396,6 +396,17 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .ico.bk{background:#fff;overflow:hidden;padding:0}
 .ico.bk img{width:100%;height:100%;object-fit:contain;padding:6px;display:block}
 .chip img.pl{width:18px;height:18px;object-fit:contain;border-radius:5px;background:#fff;flex:none}
+.dd{position:relative}
+.dd-btn{box-shadow:none;margin:0;height:50px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;display:flex;align-items:center;gap:10px;width:100%;font-size:16px;font-weight:600;color:inherit;text-align:left}
+.dd-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-btn svg{transition:transform .2s;flex:none}
+.dd.open .dd-btn svg{transform:rotate(180deg)}
+.dd-list{margin-top:8px;max-height:216px;overflow-y:auto;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);padding:6px}
+.dd-list[hidden]{display:none}
+.dd-opt{background:transparent;border:0;box-shadow:none;margin:0;width:100%;display:flex;align-items:center;gap:10px;height:42px;padding:0 10px;border-radius:12px;font-size:15px;font-weight:600;text-align:left;color:inherit}
+.dd-opt span{flex:1;min-width:0}
+.dd-opt.on{background:color-mix(in srgb,var(--muted) 16%,transparent)}
+.dd-btn img.pl,.dd-opt img.pl{width:22px;height:22px;object-fit:contain;border-radius:6px;background:#fff;flex:none}
 .ico.mono{font:700 13px/1 var(--fd);color:#0A0A0A;display:flex;align-items:center;justify-content:center;background:var(--accent,#EEF54B)}
 .brow{display:grid;grid-template-columns:1fr 104px 44px;gap:8px;margin-bottom:8px;align-items:center}
 .brow input{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);font:inherit}
@@ -1162,6 +1173,7 @@ function confirmBox(title,text,ok,fn){
 
 /* constructor de formularios */
 const NUMT=['big','money','num','int'];
+let DD_OPEN='';
 function optsOf(f,vals){return typeof f.options==='function'?f.options(vals):(f.options||[]);}
 function fieldHtml(f,vals){
   if(f.showIf&&!f.showIf(vals)) return '';
@@ -1171,6 +1183,7 @@ function fieldHtml(f,vals){
   const hint=f.hint?'<small class="hint">'+esc(f.hint)+'</small>':'';
   const k=esc(f.key);
   if(f.type==='seg') return '<div class="seg">'+optsOf(f,vals).map(o=>'<button type="button" data-chip="'+k+'" data-val="'+esc(o.v)+'" class="'+(String(v)===String(o.v)?'on':'')+'">'+esc(o.l)+'</button>').join('')+'</div>';
+  if(f.type==='dd'){const opts=optsOf(f,vals);const cur=opts.find(o=>String(o.v)===String(v))||opts[0]||{l:'',v:''};const open=DD_OPEN===f.key;const pic=o=>o.img?'<img class="pl" src="'+o.img+'" alt="">':(o.e?ic(o.e,18):'');return '<div class="'+cls+' dd'+(open?' open':'')+'">'+lab+'<button type="button" class="dd-btn" data-dd-toggle="'+k+'" aria-expanded="'+(open?'true':'false')+'">'+pic(cur)+'<span>'+esc(cur.l)+'</span>'+ic('chevd',16)+'</button><div class="dd-list"'+(open?'':' hidden')+'>'+opts.map(o=>'<button type="button" class="dd-opt'+(String(v)===String(o.v)?' on':'')+'" data-chip="'+k+'" data-val="'+esc(o.v)+'">'+pic(o)+'<span>'+esc(o.l)+'</span></button>').join('')+'</div></div>';}
   if(f.type==='chips') return '<div class="'+cls+'">'+lab+'<div class="chips">'+optsOf(f,vals).map(o=>'<button type="button" class="chip'+(String(v)===String(o.v)?' on':'')+'" data-chip="'+k+'" data-val="'+esc(o.v)+'">'+(o.img?'<img class="pl" src="'+o.img+'" alt="">':(o.e?ic(o.e,16):''))+esc(o.l)+'</button>').join('')+'</div></div>';
   if(f.type==='select') return '<label class="'+cls+'">'+lab+'<select data-k="'+k+'">'+optsOf(f,vals).map(o=>'<option value="'+esc(o.v)+'"'+(String(v)===String(o.v)?' selected':'')+'>'+esc(o.l)+'</option>').join('')+'</select></label>';
   if(f.type==='big') return '<label class="fld big"><span class="sr" style="position:absolute;left:-9999px">Monto</span><div class="bigwrap"><span class="cur">'+esc(curSym())+'</span><input data-k="'+k+'" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(v)+'"></div></label>';
@@ -1203,10 +1216,11 @@ function collect(cfg,vals){
   return {out:out};
 }
 function openForm(cfg){
+  DD_OPEN='';
   const vals=Object.assign({},cfg.values||{});
   cfg.fields.forEach(f=>{
     if(vals[f.key]===undefined){
-      const o=(f.type==='chips'||f.type==='seg'||f.type==='select')?optsOf(f,vals):null;
+      const o=(f.type==='chips'||f.type==='seg'||f.type==='select'||f.type==='dd')?optsOf(f,vals):null;
       vals[f.key]=f.value!==undefined?f.value:(o&&o.length?o[0].v:'');
     }
   });
@@ -1230,8 +1244,10 @@ function openForm(cfg){
     sheet.addEventListener('input',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k){vals[k]=e.target.value;err('');}});
     sheet.addEventListener('change',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-k');if(k) vals[k]=e.target.value;});
     sheet.addEventListener('click',e=>{
+      const tg=e.target.closest('[data-dd-toggle]');
+      if(tg){const kk=tg.getAttribute('data-dd-toggle');DD_OPEN=DD_OPEN===kk?'':kk;draw();return;}
       const c=e.target.closest('[data-chip]');
-      if(c){vals[c.getAttribute('data-chip')]=c.getAttribute('data-val');if(cfg.onChange) cfg.onChange(c.getAttribute('data-chip'),vals);draw();return;}
+      if(c){DD_OPEN='';vals[c.getAttribute('data-chip')]=c.getAttribute('data-val');if(cfg.onChange) cfg.onChange(c.getAttribute('data-chip'),vals);draw();return;}
       if(e.target.closest('[data-submit]')) submit();
       if(e.target.closest('[data-del]')) confirmBox(cfg.delTitle||'¿Eliminar?',cfg.delText||'Esta acción no se puede deshacer.','Eliminar',cfg.onDelete);
     });
@@ -1254,8 +1270,8 @@ function txForm(tx,preType){
     fields:[
       {key:'type',type:'seg',options:[{v:'gasto',l:'Gasto'},{v:'ingreso',l:'Ingreso'}]},
       {key:'amount',type:'big',req:true,pos:true,name:'Monto'},
-      {key:'category',type:'chips',label:'Categoría',options:v=>CATS[v.type].map(c=>({v:c[0],l:c[0],e:c[1]}))},
-      {key:'platform',type:'chips',label:'Plataforma (opcional)',showIf:v=>v.type==='gasto',options:[{v:'',l:'Ninguna'}].concat(PLATFORMS.map(p=>({v:p[0],l:p[1],img:PLAT_LOGO[p[0]]})))},
+      {key:'category',type:'dd',label:'Categoría',options:v=>CATS[v.type].map(c=>({v:c[0],l:c[0],e:c[1]}))},
+      {key:'platform',type:'dd',label:'Plataforma (opcional)',showIf:v=>v.type==='gasto',options:[{v:'',l:'Ninguna'}].concat(PLATFORMS.map(p=>({v:p[0],l:p[1],img:PLAT_LOGO[p[0]]})))},
       {key:'account',type:'select',label:'Cuenta',options:accOptions(),half:true},
       {key:'date',type:'date',label:'Fecha',req:true,half:true},
       {key:'note',type:'text',label:'Nota (opcional)',ph:'Ej. almuerzo con el equipo'}
