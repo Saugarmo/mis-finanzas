@@ -1,4 +1,4 @@
-const VERSION='mf-2026-11-30-5';
+const VERSION='mf-2026-11-30-6';
 const CACHE=VERSION;
 const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{
