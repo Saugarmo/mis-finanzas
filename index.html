@@ -913,7 +913,7 @@ function cardCalcHtml(v){
   const pct=cardPct(v),trf=v.type==='gasto'&&v.pay==='transferencia';
   if(!(amt>0)) return '<span>Ingresa el consumo para ver cuánto pagarás.</span>';
   const fee=trf?payFee(v):round2(amt*pct/100),tot=round2(amt+fee);
-  const lbl=trf?(fee>0?'+ comisión '+OP_LBL[opPayOf(v)]:'Sin comisión registrada para este banco'):'+ comisión '+pct+' %';
+  const lbl=trf?(fee>0?'+ comisión '+OP_LBL[opPayOf(v)]:'Sin comisión registrada para este banco'):'+ IVA '+pct+' %';
   return '<span>Consumo '+fmt(amt)+'</span><span>'+lbl+(fee>0?': '+fmt(fee):'')+'</span><b>Total '+fmt(tot)+'</b>';
 }
 function payRowsHtml(ym){
@@ -1017,7 +1017,7 @@ function txListHtml(){
   return Object.keys(groups).sort().reverse().map(day=>
     '<div class="day">'+esc(dayLabel(day))+'</div><div class="list">'+groups[day].map(t=>{
       const c=catInfo(t.type,t.category);
-      return '<button class="row" data-act="edit-tx" data-id="'+t.id+'">'+(t.platform&&PLAT_LOGO[t.platform]?'<span class="ico bk"><img src="'+PLAT_LOGO[t.platform]+'" alt=""></span>':'<span class="ico" style="--c:'+c.c+'">'+ic(c.e,20)+'</span>')+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · tarjeta '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
+      return '<button class="row" data-act="edit-tx" data-id="'+t.id+'">'+(t.platform&&PLAT_LOGO[t.platform]?'<span class="ico bk"><img src="'+PLAT_LOGO[t.platform]+'" alt=""></span>':'<span class="ico" style="--c:'+c.c+'">'+ic(c.e,20)+'</span>')+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
     }).join('')+'</div>').join('');
 }
 function screenTx(){
