@@ -808,7 +808,7 @@ function screenHome(){
   const hr=new Date().getHours();
   const saludo=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
   const soon=upcoming().some(u=>u.days<=3);
-  let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
+  let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
   h+=reflexionHtml();
   if(!S.accounts.length&&!S.tx.length&&!S.debts.length&&!S.recv.length){
     return h+'<section class="welcome"><h2>Tu dinero, en un solo lugar</h2><p>Empieza con lo que tienes hoy: agrega una cuenta con su saldo. Después suma tus deudas y registra tus gastos.</p>'+
