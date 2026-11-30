@@ -918,9 +918,10 @@ function screenProfile(){
   const name=(S.settings.name||'').trim()||'Saúl';
   const pr=(g,label,right,act)=>'<button class="row" data-act="'+act+'"><span class="ico" style="--c:#EEF54B;color:#EEF54B">'+ic(g,20)+'</span><span class="t"><b>'+label+'</b></span><span class="a" style="font-size:14px;color:var(--muted)">'+right+'</span></button>';
   return top('Perfil')+
-    '<div class="dcard pcard"><div class="pav">'+esc(name.charAt(0).toUpperCase())+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Mis finanzas</div></div></div>'+
+    '<div class="dcard pcard"><div class="pav">'+esc(name.charAt(0).toUpperCase())+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></div>'+
     '<div class="list pr">'+
       pr('bank','Mis cuentas',S.accounts.length,'go-accounts')+
+      pr('swap','Calculadora de transferencia','','calc-transfer')+
       pr('card','Deudas',M(sumDebt(),'agg'),'go-debts')+
       pr('arrowIn','Me deben',M(sumRecv(),'agg'),'go-recv')+
       pr('pie','Presupuesto','','go-budget')+
@@ -1255,11 +1256,11 @@ function txForm(tx,preType){
     delTitle:'¿Eliminar este movimiento?',delText:'Se devolverá su monto al saldo de la cuenta.'
   });
 }
-function transferForm(){
+function transferForm(pre){
   if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
   openForm({
     title:'Transferir entre cuentas',
-    values:{from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today(),inter:'no',fee:S.settings.fee?ns(S.settings.fee):''},
+    values:Object.assign({from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today(),inter:'no',fee:S.settings.fee?ns(S.settings.fee):''},pre||{}),
     focus:'amount',
     fields:[
       {key:'amount',type:'big',req:true,pos:true,name:'Monto'},
@@ -1286,6 +1287,66 @@ function transferForm(){
       if(o.inter==='si') S.settings.fee=fee;
       commit(fee>0?'Transferencia y comisión registradas':'Transferencia hecha');
     }
+  });
+}
+/* ---------- calculadora de transferencia ---------- */
+// Suma gastos escritos como "12,99 + 35 + 18,50". Devuelve null si algo no es un número válido.
+function parseBills(str){
+  const t=String(str||'').trim();
+  if(!t) return 0;
+  let tot=0;
+  for(const part of t.split('+')){
+    const x=part.trim();
+    if(!x) return null;
+    const n=Number(x.includes(',')?x.replace(/\./g,'').replace(',','.'):x);
+    if(!isFinite(n)||n<0) return null;
+    tot+=n;
+  }
+  return round2(tot);
+}
+function calcTransferSheet(){
+  if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
+  const byBank=(b,fb)=>{const a=S.accounts.find(x=>x.bank===b);return a?a.id:fb;};
+  const vals={bills:'',fee:S.settings.fee?ns(S.settings.fee):'',from:byBank('produbanco',S.accounts[0].id),to:byBank('pichincha',S.accounts[1].id)};
+  const opts=()=>S.accounts.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+  const html='<div class="sheet-h"><h2>Calculadora de transferencia</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div>'+
+    '<div class="sheet-b">'+
+      '<label class="fld"><span>Gastos a pagar</span><input data-c="bills" type="text" autocomplete="off" placeholder="Ej. 12,99 + 35 + 18,50"></label>'+
+      '<small class="hint">Escribe cada gasto separado por +. Así sabes el monto exacto.</small>'+
+      '<label class="fld"><span>Comisión por transferencia</span><input data-c="fee" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(vals.fee)+'"></label>'+
+      '<label class="fld"><span>Desde</span><select data-c="from">'+opts()+'</select></label>'+
+      '<label class="fld"><span>Hacia</span><select data-c="to">'+opts()+'</select></label>'+
+      '<div id="calcOut" style="margin-top:14px"></div>'+
+    '</div>'+
+    '<div class="sheet-f"><button class="btn primary" data-calc-use disabled>Usar en transferencia</button></div>';
+  showSheet(html,sheet=>{
+    const sel=(k,id)=>{const el=$('select[data-c="'+k+'"]',sheet);if(el) el.value=id;};
+    sel('from',vals.from);sel('to',vals.to);
+    const out=$('#calcOut',sheet),use=$('[data-calc-use]',sheet);
+    const feeNum=()=>{const n=Number(String(vals.fee||'0').trim().replace(/\./g,'').replace(',','.'));return isFinite(n)&&n>=0?round2(n):null;};
+    const draw=()=>{
+      const bills=parseBills(vals.bills),fee=feeNum(),a=S.accounts.find(x=>x.id===vals.from);
+      if(bills===null){out.innerHTML='<p class="err" role="alert">Revisa los montos: usa números separados por +.</p>';use.disabled=true;return;}
+      if(fee===null){out.innerHTML='<p class="err" role="alert">La comisión no es un número válido.</p>';use.disabled=true;return;}
+      if(bills<=0){out.innerHTML=empty('Escribe tus gastos para calcular el monto.');use.disabled=true;return;}
+      const need=round2(bills+fee),bal=a?round2(a.balance||0):0,left=round2(bal-need);
+      out.innerHTML='<div class="list">'+
+        '<div class="row"><span class="t"><b>Monto a transferir</b><small>Lo que debe llegar a la otra cuenta</small></span><span class="a">'+M(bills,'agg')+'</span></div>'+
+        '<div class="row"><span class="t"><b>Comisión</b></span><span class="a">'+M(fee,'agg')+'</span></div>'+
+        '<div class="row"><span class="t"><b>Total a sacar de origen</b></span><span class="a">'+M(need,'agg')+'</span></div>'+
+        '<div class="row"><span class="t"><b>Te quedará en origen</b><small>Saldo actual: '+M(bal,'agg')+'</small></span><span class="a '+(left<0?'neg':'pos')+'">'+M(left,'agg')+'</span></div>'+
+      '</div>'+(left<0?'<p class="err" role="alert">No te alcanza el saldo en esta cuenta.</p>':'');
+      use.disabled=false;
+    };
+    draw();
+    sheet.addEventListener('input',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k){vals[k]=e.target.value;draw();}});
+    sheet.addEventListener('change',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k){vals[k]=e.target.value;draw();}});
+    sheet.addEventListener('click',e=>{
+      if(!e.target.closest('[data-calc-use]')||use.disabled) return;
+      const bills=parseBills(vals.bills),fee=feeNum();
+      closeSheet();
+      setTimeout(()=>transferForm({amount:ns(bills),fee:ns(fee),inter:'si',from:vals.from,to:vals.to}),300);
+    });
   });
 }
 function openUpcoming(){
@@ -1555,6 +1616,7 @@ const ACTS={
   'add-tx'(){txForm();},
   'add-income'(){txForm(null,'ingreso');},
   'transfer'(){transferForm();},
+  'calc-transfer'(){calcTransferSheet();},
   'toggle-theme'(){S.settings.theme=S.settings.theme==='light'?'dark':'light';save();render();},
   'set-theme'(id,el){const v=el.getAttribute('data-v')==='light'?'light':'dark';S.settings.theme=v;save();applyTheme();document.querySelectorAll('[data-act="set-theme"]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-v')===v));render();},
   'bell'(){openUpcoming();},
