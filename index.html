@@ -415,7 +415,9 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .pr small{color:var(--muted);font-size:13px}
 .dd-btn img.pl,.dd-opt img.pl{width:22px;height:22px;object-fit:contain;border-radius:6px;background:#fff;flex:none}
 .ico.mono{font:700 13px/1 var(--fd);color:#0A0A0A;display:flex;align-items:center;justify-content:center;background:var(--accent,#EEF54B)}
-.brow{display:grid;grid-template-columns:1fr 104px 44px;gap:8px;margin-bottom:8px;align-items:center}
+.brow{display:grid;grid-template-columns:1fr 104px auto 44px;gap:8px;margin-bottom:8px;align-items:center}
+.brow .ivt{width:auto;height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:700;white-space:nowrap}
+.brow .ivt.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .brow input{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);font:inherit}
 .brow button{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;padding:0}
 .vchip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 20px;padding:6px 6px 6px 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -1394,7 +1396,8 @@ function parseBillRows(rows){
     if(!a) return {err:'Falta el precio del gasto '+(i+1)+'.'};
     const num=Number(a.includes(',')?a.replace(/\./g,'').replace(',','.'):a);
     if(!isFinite(num)||num<=0) return {err:'El precio del gasto '+(i+1)+' no es válido.'};
-    items.push({name:n||'Gasto '+(i+1),amt:round2(num)});
+    const iva=!!r.iv,amt=round2(iva?num*1.15:num);
+    items.push({name:(n||'Gasto '+(i+1))+(iva?' (+IVA 15 %)':''),amt});
   }
   return {items,total:round2(items.reduce((t,x)=>t+x.amt,0))};
 }
@@ -1425,7 +1428,7 @@ function calcTransferSheet(){
     let calc=null;
     // Guarda los gastos y la comisión al cambiar cualquier campo, para no perderlos si cierras la hoja.
     const persist=()=>{
-      S.settings.lastBills=JSON.stringify(rows.filter(r=>String(r.n||'').trim()||String(r.a||'').trim()).map(r=>({n:String(r.n||'').trim(),a:String(r.a||'').trim()})));
+      S.settings.lastBills=JSON.stringify(rows.filter(r=>String(r.n||'').trim()||String(r.a||'').trim()).map(r=>({n:String(r.n||'').trim(),a:String(r.a||'').trim(),iv:!!r.iv})));
       const f=feeNum();if(f!==null) S.settings.fee=f;
       save();
     };
@@ -1433,6 +1436,7 @@ function calcTransferSheet(){
       box.innerHTML=rows.map((r,i)=>'<div class="brow">'+
         '<input data-r="n" data-i="'+i+'" type="text" autocomplete="off" placeholder="Razón (ej. Internet)" value="'+esc(r.n)+'">'+
         '<input data-r="a" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="Precio" value="'+esc(r.a)+'">'+
+        '<button type="button" class="ivt'+(r.iv?' on':'')+'" data-riv="'+i+'" aria-pressed="'+(r.iv?'true':'false')+'" aria-label="Agregar IVA 15 % a este gasto">IVA</button>'+
         '<button type="button" data-rdel="'+i+'" aria-label="Quitar gasto">'+ic('x',16)+'</button></div>').join('');
     };
     const draw=()=>{
@@ -1461,6 +1465,8 @@ function calcTransferSheet(){
     sheet.addEventListener('change',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k){vals[k]=e.target.value;draw();}});
     sheet.addEventListener('click',e=>{
       if(e.target.closest('[data-radd]')){rows.push({n:'',a:''});drawRows();draw();persist();return;}
+      const iv=e.target.closest('[data-riv]');
+      if(iv){const r=rows[+iv.getAttribute('data-riv')];if(r){r.iv=!r.iv;drawRows();draw();persist();}return;}
       const d=e.target.closest('[data-rdel]');
       if(d){rows.splice(+d.getAttribute('data-rdel'),1);if(!rows.length) rows.push({n:'',a:''});drawRows();draw();persist();return;}
       if(!e.target.closest('[data-calc-use]')||use.disabled||!calc) return;
