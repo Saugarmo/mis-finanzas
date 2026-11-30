@@ -365,6 +365,10 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 #screen.enter .panel svg circle,#screen.enter .chartc svg circle{animation:fade .6s ease-out .25s both}
 .tab{transition:color .2s ease-out}
 .pills button,.seg button{transition:background-color .2s ease-out,color .2s ease-out,transform .15s cubic-bezier(.23,1,.32,1)}
+@keyframes slideL{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+#screen.enter.from-l>*{animation:slideL .38s cubic-bezier(.23,1,.32,1) both}
+#screen.enter.from-r>*{animation:slideR .38s cubic-bezier(.23,1,.32,1) both}
 @media (prefers-reduced-motion: reduce){#screen.enter *,#screen.enter svg path,.bar i{animation:none!important;transition:none!important}}
 
 /* ---------- movimientos inspirados en el video de referencia ---------- */
@@ -1084,7 +1088,7 @@ function render(){
   $('#screen').innerHTML=scr;
   countUp();
   if(ui.tab==='inv'&&ui.live&&!ui.liveT) ui.liveT=setInterval(liveTick,1000);
-  if(ui.lastTab!==ui.tab){ui.lastTab=ui.tab;const sc=$('#screen');sc.classList.remove('enter');void sc.offsetWidth;sc.classList.add('enter');}
+  if(ui.lastTab!==ui.tab){ui.lastTab=ui.tab;const sc=$('#screen'),d=ui.dir;ui.dir=null;sc.classList.remove('enter','from-l','from-r');void sc.offsetWidth;sc.classList.add('enter');sc.classList.toggle('from-l',d==='l');sc.classList.toggle('from-r',d==='r');}
   const cur={home:'home',tx:'tx',analysis:'analysis'}[ui.tab]||'profile';
   const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span>'+l+'</button>';
   $('#nav').innerHTML='<div class="nav-in">'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';
@@ -1602,6 +1606,26 @@ document.addEventListener('click',e=>{
   const act=el.getAttribute('data-act');
   if(ACTS[act]) ACTS[act](el.getAttribute('data-id'),el);
 });
+/* ---------- deslizar entre pestañas principales ---------- */
+const TAB_ORDER=['home','tx','analysis','profile'];
+let swipe=null;
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||!TAB_ORDER.includes(ui.tab)||document.querySelector('#sheetRoot.open')||e.target.closest('input,textarea,select,.acarousel,.pills,.seg,.chips,.bigwrap,.sheet,#sheetRoot,.nav')){swipe=null;return;}
+  const t=e.touches[0];swipe={x:t.clientX,y:t.clientY,t:Date.now()};
+},{passive:true});
+document.addEventListener('touchcancel',()=>{swipe=null;},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!swipe) return;
+  const s0=swipe;swipe=null;
+  const t=e.changedTouches[0],dx=t.clientX-s0.x,dy=t.clientY-s0.y,dt=Date.now()-s0.t;
+  if(dt>700||Math.abs(dx)<70||Math.abs(dx)<1.6*Math.abs(dy)) return;
+  const i=TAB_ORDER.indexOf(ui.tab),j=i+(dx<0?1:-1);
+  if(i<0||j<0||j>=TAB_ORDER.length) return;
+  ui.tab=TAB_ORDER[j];
+  if(ui.tab==='tx') ui.month=ui.month||today().slice(0,7);
+  ui.dir=dx<0?'l':'r';
+  render();window.scrollTo(0,0);
+},{passive:true});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;const l=$('#txList');if(l) l.innerHTML=txListHtml();}
 });
