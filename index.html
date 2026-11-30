@@ -679,7 +679,12 @@ const VERSOS=[
   ['Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia.','Proverbios 3:5'],
   ['Pero mi Dios suplirá todo lo que os falta conforme a sus riquezas en gloria en Cristo Jesús.','Filipenses 4:19'],
   ['Buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas.','Mateo 6:33'],
-  ['Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal.','Jeremías 29:11']
+  ['Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal.','Jeremías 29:11'],
+  ['Honra a Jehová con tus bienes, y con las primicias de todos tus frutos.','Proverbios 3:9'],
+  ['Porque donde esté vuestro tesoro, allí estará también vuestro corazón.','Mateo 6:21'],
+  ['Los pensamientos del diligente ciertamente tienden a la abundancia; mas todo apresurado, ciertamente va a la pobreza.','Proverbios 21:5'],
+  ['Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.','Proverbios 16:3'],
+  ['El rico se enseñorea de los pobres, y el que toma prestado es siervo del que presta.','Proverbios 22:7']
 ];
 const PREG=[
   '¿Qué gasto de esta semana refleja lo que más te importa?',
@@ -692,26 +697,30 @@ const FRASES=[
   ['Si no encuentras una forma de ganar dinero mientras duermes, morirás trabajando.','Warren Buffett'],
   ['Tarda años en construir una reputación y minutos en destruirla.','Warren Buffett'],
   ['Nunca inviertas en un negocio que no puedas entender.','Warren Buffett'],
+  ['Es mejor comprar una empresa maravillosa a un precio justo que una empresa justa a un precio maravilloso.','Warren Buffett'],
+  ['Solo cuando la marea baja se sabe quién estaba nadando desnudo.','Warren Buffett'],
+  ['La regla número uno es no perder dinero. La regla número dos es no olvidar la regla número uno.','Warren Buffett'],
   ['Muéstrame el incentivo y te mostraré el resultado.','Charlie Munger'],
-  ['El tiempo es dinero.','Benjamin Franklin']
+  ['El tiempo es dinero.','Benjamin Franklin'],
+  ['El mejor momento para plantar un árbol fue hace veinte años. El segundo mejor momento es hoy.','Proverbio chino']
 ];
 let FR_I=0;
-function slidesHtml(i,v){
-  if(i===0) return '<p class="verse">“'+esc(v[0])+'”</p><small class="fa">— '+esc(v[1])+'</small>';
-  const f=FRASES[(i-1)%FRASES.length];
+const dayIdx=()=>Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/86400000);
+const dayPhrases=d=>[FRASES[(d*2)%FRASES.length],FRASES[(d*2+1)%FRASES.length]];
+function slidesHtml(i,d){
+  if(i===0){const v=VERSOS[d%VERSOS.length];return '<p class="verse">“'+esc(v[0])+'”</p><small class="fa">— '+esc(v[1])+'</small>';}
+  const f=dayPhrases(d)[i-1];
   return '<p class="fq">“'+esc(f[0])+'”</p><small class="fa">— '+esc(f[1])+'</small>';
 }
-const SLIDES_N=()=>FRASES.length+1;
 function startFrase(){
   if(window.__frT) return;
   window.__frT=setInterval(()=>{
     const sl=document.querySelector('#frase .sl');if(!sl) return;
     sl.classList.add('exit');
     setTimeout(()=>{
-      FR_I=(FR_I+1)%SLIDES_N();
+      FR_I=(FR_I+1)%3;
       const cur=document.querySelector('#frase .sl');if(!cur) return;
-      const d=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/86400000);
-      cur.innerHTML=slidesHtml(FR_I,VERSOS[d%VERSOS.length]);
+      cur.innerHTML=slidesHtml(FR_I,dayIdx());
       cur.classList.remove('exit');cur.classList.add('pre');void cur.offsetWidth;cur.classList.remove('pre');
     },400);
   },6000);
@@ -731,10 +740,10 @@ function proximosHtml(){
   }).join('')+'</div>';
 }
 function reflexionHtml(){
-  const d=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/86400000);
-  const v=VERSOS[d%VERSOS.length],q=PREG[d%PREG.length];
+  const d=dayIdx(),q=PREG[d%PREG.length];
+  FR_I=FR_I%3;
   startFrase();
-  return '<div class="refl"><div class="rh" style="margin:0"><b>Reflexión del día</b></div><div class="slot" id="frase"><div class="sl">'+slidesHtml(FR_I,v)+'</div></div><p class="muted" style="margin:0;font-size:14px">'+esc(q)+'</p></div>';
+  return '<div class="refl"><div class="rh" style="margin:0"><b>Reflexión del día</b></div><div class="slot" id="frase"><div class="sl">'+slidesHtml(FR_I,d)+'</div></div><p class="muted" style="margin:0;font-size:14px">'+esc(q)+'</p></div>';
 }
 function rangeTx(ym){
   if(ui.per==='semana') return S.tx.filter(t=>t.date&&daysBetween(t.date,today())>=0&&daysBetween(t.date,today())<=6);
