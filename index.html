@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Mis finanzas</title>
+<title>Balance</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A0A0A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mis finanzas">
+<meta name="apple-mobile-web-app-title" content="Balance">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
@@ -395,7 +395,7 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mis finanzas">
+<meta name="apple-mobile-web-app-title" content="Balance">
 </head>
 <body>
 <noscript>Esta app necesita JavaScript para funcionar.</noscript>
@@ -1482,7 +1482,7 @@ async function copyBackup(){
 function importJSON(text){
   let o;
   try{o=JSON.parse(text);}catch(e){toast('Ese texto no es una copia válida.');return;}
-  if(!o||typeof o!=='object'||!(Array.isArray(o.accounts)||Array.isArray(o.tx)||Array.isArray(o.debts))){toast('Ese archivo no parece una copia de Mis finanzas.');return;}
+  if(!o||typeof o!=='object'||!(Array.isArray(o.accounts)||Array.isArray(o.tx)||Array.isArray(o.debts))){toast('Ese archivo no parece una copia de Balance.');return;}
   const n=norm(o);
   confirmBox('¿Reemplazar tus datos?','Se reemplazarán los datos actuales por los de la copia ('+n.accounts.length+' cuentas, '+n.tx.length+' movimientos, '+n.debts.length+' deudas).','Reemplazar',()=>{S=n;commit('Datos restaurados');});
 }
