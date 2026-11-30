@@ -1331,6 +1331,12 @@ function calcTransferSheet(){
     const box=$('#rowsBox',sheet),out=$('#calcOut',sheet),use=$('[data-calc-use]',sheet);
     const feeNum=()=>{const t=String(vals.fee||'0').trim();const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return isFinite(n)&&n>=0?round2(n):null;};
     let calc=null;
+    // Guarda los gastos y la comisión al cambiar cualquier campo, para no perderlos si cierras la hoja.
+    const persist=()=>{
+      S.settings.lastBills=JSON.stringify(rows.filter(r=>String(r.n||'').trim()||String(r.a||'').trim()).map(r=>({n:String(r.n||'').trim(),a:String(r.a||'').trim()})));
+      const f=feeNum();if(f!==null) S.settings.fee=f;
+      save();
+    };
     const drawRows=()=>{
       box.innerHTML=rows.map((r,i)=>'<div class="brow">'+
         '<input data-r="n" data-i="'+i+'" type="text" autocomplete="off" placeholder="Razón (ej. Internet)" value="'+esc(r.n)+'">'+
@@ -1357,14 +1363,14 @@ function calcTransferSheet(){
     drawRows();draw();
     sheet.addEventListener('input',e=>{
       const t=e.target;
-      if(t.getAttribute&&t.getAttribute('data-r')){rows[+t.getAttribute('data-i')][t.getAttribute('data-r')]=t.value;draw();return;}
-      const k=t.getAttribute&&t.getAttribute('data-c');if(k){vals[k]=t.value;draw();}
+      if(t.getAttribute&&t.getAttribute('data-r')){rows[+t.getAttribute('data-i')][t.getAttribute('data-r')]=t.value;draw();persist();return;}
+      const k=t.getAttribute&&t.getAttribute('data-c');if(k){vals[k]=t.value;draw();if(k==='fee') persist();}
     });
     sheet.addEventListener('change',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k){vals[k]=e.target.value;draw();}});
     sheet.addEventListener('click',e=>{
-      if(e.target.closest('[data-radd]')){rows.push({n:'',a:''});drawRows();draw();return;}
+      if(e.target.closest('[data-radd]')){rows.push({n:'',a:''});drawRows();draw();persist();return;}
       const d=e.target.closest('[data-rdel]');
-      if(d){rows.splice(+d.getAttribute('data-rdel'),1);if(!rows.length) rows.push({n:'',a:''});drawRows();draw();return;}
+      if(d){rows.splice(+d.getAttribute('data-rdel'),1);if(!rows.length) rows.push({n:'',a:''});drawRows();draw();persist();return;}
       if(!e.target.closest('[data-calc-use]')||use.disabled||!calc) return;
       const keep=rows.filter(r=>String(r.n||'').trim()||String(r.a||'').trim()).map(r=>({n:String(r.n||'').trim(),a:String(r.a||'').trim()}));
       S.settings.lastBills=JSON.stringify(keep);S.settings.fee=calc.fee;save();
