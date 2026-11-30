@@ -1253,22 +1253,32 @@ function transferForm(){
   if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
   openForm({
     title:'Transferir entre cuentas',
-    values:{from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today()},
+    values:{from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today(),inter:'no',fee:S.settings.fee?ns(S.settings.fee):''},
     focus:'amount',
     fields:[
       {key:'amount',type:'big',req:true,pos:true,name:'Monto'},
       {key:'from',type:'select',label:'Desde',options:S.accounts.map(a=>({v:a.id,l:a.name}))},
       {key:'to',type:'select',label:'Hacia',options:S.accounts.map(a=>({v:a.id,l:a.name}))},
-      {key:'date',type:'date',label:'Fecha',req:true}
+      {key:'inter',type:'seg',options:[{v:'no',l:'Entre mis cuentas'},{v:'si',l:'Interbancaria'}]},
+      {key:'fee',type:'money',label:'Comisión de la transferencia',showIf:v=>v.inter==='si',half:true},
+      {key:'date',type:'date',label:'Fecha',req:true,half:true}
     ],
     submit:'Transferir',
     onSubmit:o=>{
       if(o.from===o.to) return 'Elige dos cuentas distintas.';
       const a=S.accounts.find(x=>x.id===o.from),b=S.accounts.find(x=>x.id===o.to),amt=round2(o.amount);
       if(!a||!b) return 'Cuenta no válida.';
-      a.balance=round2((a.balance||0)-amt);b.balance=round2((b.balance||0)+amt);
-      S.transfers.push({id:uid(),from:o.from,to:o.to,amount:amt,date:o.date});
-      commit('Transferencia hecha');
+      const fee=o.inter==='si'?round2(Math.max(0,Number(o.fee)||0)):0;
+      // La transferencia sale por monto + comisión; la comisión queda registrada como gasto.
+      a.balance=round2((a.balance||0)-amt);recordHist(a);
+      b.balance=round2((b.balance||0)+amt);recordHist(b);
+      S.transfers.push({id:uid(),from:o.from,to:o.to,amount:amt,fee,date:o.date});
+      if(fee>0){
+        const n={id:uid(),ts:Date.now(),type:'gasto',amount:fee,category:'Servicios',accountId:o.from,date:o.date,note:'Comisión transferencia interbancaria'};
+        S.tx.push(n);applyTx(n,1);
+      }
+      if(o.inter==='si') S.settings.fee=fee;
+      commit(fee>0?'Transferencia y comisión registradas':'Transferencia hecha');
     }
   });
 }
