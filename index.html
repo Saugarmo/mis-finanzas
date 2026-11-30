@@ -718,7 +718,7 @@ function startFrase(){
     const sl=document.querySelector('#frase .sl');if(!sl) return;
     sl.classList.add('exit');
     setTimeout(()=>{
-      FR_I=(FR_I+1)%3;
+      FR_I=FR_I===0?1:(FR_I===1?2:1);// el versículo sale una sola vez al abrir; luego solo rotan las dos frases
       const cur=document.querySelector('#frase .sl');if(!cur) return;
       cur.innerHTML=slidesHtml(FR_I,dayIdx());
       cur.classList.remove('exit');cur.classList.add('pre');void cur.offsetWidth;cur.classList.remove('pre');
