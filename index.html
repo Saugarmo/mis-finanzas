@@ -1290,29 +1290,31 @@ function transferForm(pre){
   });
 }
 /* ---------- calculadora de transferencia ---------- */
-// Suma gastos escritos como "12,99 + 35 + 18,50". Devuelve null si algo no es un número válido.
-function parseBills(str){
-  const t=String(str||'').trim();
-  if(!t) return 0;
-  let tot=0;
-  for(const part of t.split('+')){
-    const x=part.trim();
-    if(!x) return null;
-    const n=Number(x.includes(',')?x.replace(/\./g,'').replace(',','.'):x);
-    if(!isFinite(n)||n<0) return null;
-    tot+=n;
+// Cada línea es un gasto: "Nombre valor" (p. ej. "Internet 35" o "Agua: 18,50").
+// Devuelve { items, total } o { err } indicando la línea con problemas.
+function parseBillLines(str){
+  const items=[];
+  const lines=String(str||'').split('\n').map(l=>l.trim()).filter(Boolean);
+  for(let i=0;i<lines.length;i++){
+    const m=lines[i].match(/^(.*?)[\s:=\-]*\$?\s*(\d[\d.,]*)$/);
+    if(!m) return {err:'Revisa la línea '+(i+1)+': escribe el nombre y el valor, por ejemplo "Internet 35".'};
+    const name=(m[1].trim()||'Gasto '+(i+1));
+    const raw=m[2];
+    const n=Number(raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw);
+    if(!isFinite(n)||n<=0) return {err:'El valor de la línea '+(i+1)+' no es válido.'};
+    items.push({name,amt:round2(n)});
   }
-  return round2(tot);
+  return {items,total:round2(items.reduce((t,x)=>t+x.amt,0))};
 }
 function calcTransferSheet(){
   if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
   const byBank=(b,fb)=>{const a=S.accounts.find(x=>x.bank===b);return a?a.id:fb;};
-  const vals={bills:'',fee:S.settings.fee?ns(S.settings.fee):'',from:byBank('produbanco',S.accounts[0].id),to:byBank('pichincha',S.accounts[1].id)};
+  const vals={bills:S.settings.lastBills||'',fee:S.settings.fee?ns(S.settings.fee):'',from:byBank('produbanco',S.accounts[0].id),to:byBank('pichincha',S.accounts[1].id)};
   const opts=()=>S.accounts.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
   const html='<div class="sheet-h"><h2>Calculadora de transferencia</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div>'+
     '<div class="sheet-b">'+
-      '<label class="fld"><span>Gastos a pagar</span><input data-c="bills" type="text" autocomplete="off" placeholder="Ej. 12,99 + 35 + 18,50"></label>'+
-      '<small class="hint">Escribe cada gasto separado por +. Así sabes el monto exacto.</small>'+
+      '<label class="fld"><span>Gastos a pagar</span><textarea data-c="bills" rows="5" autocomplete="off" placeholder="Internet 35&#10;Agua 18,50&#10;Luz 22">'+esc(vals.bills)+'</textarea></label>'+
+      '<small class="hint">Un gasto por línea: nombre y valor del mes. Los valores pueden cambiar cada mes.</small>'+
       '<label class="fld"><span>Comisión por transferencia</span><input data-c="fee" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(vals.fee)+'"></label>'+
       '<label class="fld"><span>Desde</span><select data-c="from">'+opts()+'</select></label>'+
       '<label class="fld"><span>Hacia</span><select data-c="to">'+opts()+'</select></label>'+
@@ -1323,15 +1325,18 @@ function calcTransferSheet(){
     const sel=(k,id)=>{const el=$('select[data-c="'+k+'"]',sheet);if(el) el.value=id;};
     sel('from',vals.from);sel('to',vals.to);
     const out=$('#calcOut',sheet),use=$('[data-calc-use]',sheet);
-    const feeNum=()=>{const n=Number(String(vals.fee||'0').trim().replace(/\./g,'').replace(',','.'));return isFinite(n)&&n>=0?round2(n):null;};
+    const feeNum=()=>{const t=String(vals.fee||'0').trim();const n=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return isFinite(n)&&n>=0?round2(n):null;};
+    let bills=null;
     const draw=()=>{
-      const bills=parseBills(vals.bills),fee=feeNum(),a=S.accounts.find(x=>x.id===vals.from);
-      if(bills===null){out.innerHTML='<p class="err" role="alert">Revisa los montos: usa números separados por +.</p>';use.disabled=true;return;}
-      if(fee===null){out.innerHTML='<p class="err" role="alert">La comisión no es un número válido.</p>';use.disabled=true;return;}
-      if(bills<=0){out.innerHTML=empty('Escribe tus gastos para calcular el monto.');use.disabled=true;return;}
-      const need=round2(bills+fee),bal=a?round2(a.balance||0):0,left=round2(bal-need);
+      const r=parseBillLines(vals.bills),fee=feeNum(),a=S.accounts.find(x=>x.id===vals.from);
+      if(!String(vals.bills||'').trim()){out.innerHTML=empty('Escribe tus gastos para calcular el monto.');use.disabled=true;bills=null;return;}
+      if(r.err){out.innerHTML='<p class="err" role="alert">'+esc(r.err)+'</p>';use.disabled=true;bills=null;return;}
+      if(fee===null){out.innerHTML='<p class="err" role="alert">La comisión no es un número válido.</p>';use.disabled=true;bills=null;return;}
+      bills=r;
+      const need=round2(r.total+fee),bal=a?round2(a.balance||0):0,left=round2(bal-need);
       out.innerHTML='<div class="list">'+
-        '<div class="row"><span class="t"><b>Monto a transferir</b><small>Lo que debe llegar a la otra cuenta</small></span><span class="a">'+M(bills,'agg')+'</span></div>'+
+        r.items.map(x=>'<div class="row"><span class="t"><b>'+esc(x.name)+'</b></span><span class="a">'+M(x.amt,'agg')+'</span></div>').join('')+
+        '<div class="row"><span class="t"><b>Monto a transferir</b><small>Lo que debe llegar a la otra cuenta</small></span><span class="a">'+M(r.total,'agg')+'</span></div>'+
         '<div class="row"><span class="t"><b>Comisión</b></span><span class="a">'+M(fee,'agg')+'</span></div>'+
         '<div class="row"><span class="t"><b>Total a sacar de origen</b></span><span class="a">'+M(need,'agg')+'</span></div>'+
         '<div class="row"><span class="t"><b>Te quedará en origen</b><small>Saldo actual: '+M(bal,'agg')+'</small></span><span class="a '+(left<0?'neg':'pos')+'">'+M(left,'agg')+'</span></div>'+
@@ -1342,10 +1347,11 @@ function calcTransferSheet(){
     sheet.addEventListener('input',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k){vals[k]=e.target.value;draw();}});
     sheet.addEventListener('change',e=>{const k=e.target.getAttribute&&e.target.getAttribute('data-c');if(k){vals[k]=e.target.value;draw();}});
     sheet.addEventListener('click',e=>{
-      if(!e.target.closest('[data-calc-use]')||use.disabled) return;
-      const bills=parseBills(vals.bills),fee=feeNum();
+      if(!e.target.closest('[data-calc-use]')||use.disabled||!bills) return;
+      const fee=feeNum();
+      S.settings.lastBills=vals.bills;S.settings.fee=fee;save();
       closeSheet();
-      setTimeout(()=>transferForm({amount:ns(bills),fee:ns(fee),inter:'si',from:vals.from,to:vals.to}),300);
+      setTimeout(()=>transferForm({amount:ns(bills.total),fee:ns(fee),inter:'si',from:vals.from,to:vals.to}),300);
     });
   });
 }
