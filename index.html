@@ -1325,39 +1325,54 @@ function txForm(tx,preType){
     delTitle:'¿Eliminar este movimiento?',delText:'Se devolverá su monto al saldo de la cuenta.'
   });
 }
+function trfFee(v){
+  const a=S.accounts.find(x=>x.id===v.from);
+  const tb=v.dest==='tercero'?v.tbank:((S.accounts.find(x=>x.id===v.to))||{}).bank;
+  const same=!!(a&&a.bank&&tb&&a.bank===tb&&tb!=='otro');
+  return same?0:TRF_FEE;
+}
 function trfCalcHtml(v){
   const amt=parseMoney(String(v.amount==null?'':v.amount).trim());
-  if(!(amt>0)) return '<span>Ingresa el monto para ver la comisión de la transferencia.</span>';
-  const tot=round2(amt+TRF_FEE);
-  return '<span>Consumo '+fmt(amt)+'</span><span>+ comisión transferencia: '+fmt(TRF_FEE)+'</span><b>Total '+fmt(tot)+'</b>';
+  if(!(amt>0)) return '<span>Ingresa el monto para ver la comisión.</span>';
+  const fee=trfFee(v),tot=round2(amt+fee);
+  return '<span>Consumo '+fmt(amt)+'</span><span>'+(fee>0?'+ comisión transferencia interbancaria: '+fmt(fee):'Sin comisión (mismo banco)')+'</span><b>Total '+fmt(tot)+'</b>';
 }
 function transferForm(pre){
   if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
   openForm({
-    title:'Transferir entre cuentas',
-    values:Object.assign({from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today(),inter:'no'},pre||{}),
+    title:'Transferir',
+    values:Object.assign({from:S.accounts[0].id,to:S.accounts[1].id,dest:'mia',tbank:'',tname:'',amount:'',date:today()},pre||{}),
     focus:'amount',
     fields:[
       {key:'amount',type:'big',req:true,pos:true,name:'Monto'},
       {key:'from',type:'select',label:'Desde',options:S.accounts.map(a=>({v:a.id,l:a.name}))},
-      {key:'to',type:'select',label:'Hacia',options:S.accounts.map(a=>({v:a.id,l:a.name}))},
-      {key:'inter',type:'seg',options:[{v:'no',l:'Entre mis cuentas'},{v:'si',l:'Interbancaria'}]},
-      {key:'calc',type:'info',showIf:v=>v.inter==='si',text:trfCalcHtml},
+      {key:'dest',type:'seg',options:[{v:'mia',l:'A mi cuenta'},{v:'tercero',l:'A un tercero'}]},
+      {key:'to',type:'select',label:'Hacia',options:S.accounts.map(a=>({v:a.id,l:a.name})),showIf:v=>v.dest!=='tercero'},
+      {key:'tbank',type:'chips',label:'Banco del destinatario',options:BANKS.map(b=>({v:b[0],l:b[1]})),showIf:v=>v.dest==='tercero'},
+      {key:'tname',type:'text',label:'Nombre del destinatario (opcional)',showIf:v=>v.dest==='tercero'},
+      {key:'calc',type:'info',text:trfCalcHtml},
       {key:'date',type:'date',label:'Fecha',req:true,half:true}
     ],
     live:(v,sheet)=>{const el=sheet.querySelector('[data-info]');if(el) el.innerHTML=trfCalcHtml(v);},
     submit:'Transferir',
     onSubmit:o=>{
-      if(o.from===o.to) return 'Elige dos cuentas distintas.';
-      const a=S.accounts.find(x=>x.id===o.from),b=S.accounts.find(x=>x.id===o.to),amt=round2(o.amount);
-      if(!a||!b) return 'Cuenta no válida.';
-      const fee=o.inter==='si'?TRF_FEE:0;
-      // La transferencia se registra por su total (monto + comisión) desde la cuenta de origen.
-      const total=round2(amt+fee);
-      const n={id:uid(),ts:Date.now(),type:'gasto',amount:total,category:'Otros',accountId:o.from,date:o.date,note:'Transferencia a '+b.name+(fee>0?' (incl. comisión '+fmt(fee)+')':'')};
+      const a=S.accounts.find(x=>x.id===o.from),amt=round2(o.amount);
+      if(!a) return 'Cuenta no válida.';
+      let b=null,toName='';
+      if(o.dest==='tercero'){
+        if(!o.tbank) return 'Elige el banco del destinatario.';
+        toName=(o.tname||'').trim()||('Tercero · '+((BANKS.find(x=>x[0]===o.tbank)||[0,'',''])[1]));
+      }else{
+        b=S.accounts.find(x=>x.id===o.to);
+        if(!b) return 'Cuenta no válida.';
+        if(b.id===a.id) return 'Elige dos cuentas distintas.';
+        toName=b.name;
+      }
+      const fee=trfFee(o),total=round2(amt+fee);
+      const n={id:uid(),ts:Date.now(),type:'gasto',amount:total,category:'Otros',accountId:a.id,date:o.date,note:'Transferencia a '+toName+(fee>0?' (incl. comisión '+fmt(fee)+')':'')};
       S.tx.push(n);applyTx(n,1);
-      b.balance=round2((b.balance||0)+amt);recordHist(b);
-      S.transfers.push({id:uid(),from:o.from,to:o.to,amount:amt,fee,date:o.date});
+      if(b){b.balance=round2((b.balance||0)+amt);recordHist(b);}
+      S.transfers.push({id:uid(),from:a.id,to:b?b.id:null,toBank:o.dest==='tercero'?o.tbank:(b&&b.bank)||'',toName,amount:amt,fee,date:o.date});
       commit('Transferencia registrada por '+fmt(total));
     }
   });
