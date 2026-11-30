@@ -387,6 +387,10 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .ldot{width:8px;height:8px;border-radius:99px;background:var(--inc);flex:none;animation:ldot 1.2s ease-in-out infinite}
 @keyframes ldot{50%{opacity:.25}}
 @media (prefers-reduced-motion: reduce){.ldot{animation:none}}
+
+.ico.bk{background:#fff;overflow:hidden;padding:0}
+.ico.bk img{width:100%;height:100%;object-fit:contain;padding:6px;display:block}
+.ico.mono{font:700 13px/1 var(--fd);color:#0A0A0A;display:flex;align-items:center;justify-content:center;background:var(--accent,#EEF54B)}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -558,6 +562,14 @@ function catInfo(type,name){
   const l=CATS[type]||CATS.gasto;
   const c=l.find(x=>x[0]===name)||['Otros','spark','#7C8B93'];
   return {n:c[0],e:c[1],c:c[2]};
+}
+const BANKS=[['produbanco','Produbanco','PB'],['pichincha','Banco Pichincha','BP'],['guayaquil','Banco de Guayaquil','BG'],['otro','Otro banco','OB']];
+const BANK_LOGO={};
+function bankIco(x,t){
+  const B=BANKS.find(b=>b[0]===x.bank);
+  if(!B) return '<span class="ico">'+ic(t[1],20)+'</span>';
+  if(BANK_LOGO[x.bank]) return '<span class="ico bk"><img src="'+BANK_LOGO[x.bank]+'" alt="'+esc(B[1])+'"></span>';
+  return '<span class="ico bk mono" aria-label="'+esc(B[1])+'">'+esc(B[2])+'</span>';
 }
 const ACC_T={efectivo:['Efectivo','wallet'],banco:['Cuenta bancaria','bank'],ahorros:['Ahorros','coin'],inversion:['Inversión','trend'],digital:['Billetera digital','phone']};
 const DEBT_K={tarjeta:['Tarjeta','card'],prestamo:['Préstamo','bank'],personal:['Personal','user'],otro:['Otra','doc']};
@@ -891,7 +903,7 @@ function screenAccounts(){
     const main=defAcc();
     h+='<div class="acarousel" aria-label="Tus cuentas">'+S.accounts.map(x=>{const t=ACC_T[x.type]||ACC_T.banco,isM=x.id===main;
       return '<button class="acard'+(isM?' main':'')+'" data-act="edit-account" data-id="'+x.id+'"><span class="tg">'+(isM?'Predeterminada':esc(t[0]))+'</span><span><small>'+esc(x.name)+'</small><b>'+M(x.balance)+'</b></span></button>';}).join('')+'</div>';
-    h+='<div class="list" style="margin-top:14px">'+S.accounts.map(x=>{const t=ACC_T[x.type]||ACC_T.banco;return '<button class="row" data-act="edit-account" data-id="'+x.id+'"><span class="ico">'+ic(t[1],20)+'</span><span class="t"><b>'+esc(x.name)+'</b><small>'+esc(t[0])+'</small></span><span class="a '+(x.balance<0?'neg':'')+'">'+M(x.balance)+'</span></button>';}).join('')+'</div>';
+    h+='<div class="list" style="margin-top:14px">'+S.accounts.map(x=>{const t=ACC_T[x.type]||ACC_T.banco;return '<button class="row" data-act="edit-account" data-id="'+x.id+'">'+bankIco(x,t)+'<span class="t"><b>'+esc(x.name)+'</b><small>'+esc(t[0])+'</small></span><span class="a '+(x.balance<0?'neg':'')+'">'+M(x.balance)+'</span></button>';}).join('')+'</div>';
   }
   else h+=empty('Agrega tus cuentas para que los gastos descuenten de ellas.');
   if(inv.length) h+='<button class="btn ghost wide" style="margin-top:12px" data-act="go-inv">Ver mis inversiones</button>';
@@ -1270,16 +1282,17 @@ function accountForm(a){
   const edit=!!a;
   openForm({
     title:edit?'Editar cuenta':'Nueva cuenta',
-    values:edit?{name:a.name,type:a.type,balance:ns(a.balance),invested:ns(a.invested)}:{name:'',type:'banco',balance:'',invested:''},
+    values:edit?{name:a.name,type:a.type,balance:ns(a.balance),invested:ns(a.invested),bank:a.bank||''}:{name:'',type:'banco',balance:'',invested:'',bank:''},
     fields:[
       {key:'name',type:'text',label:'Nombre',ph:'Ej. Cuenta de ahorros',req:true},
       {key:'type',type:'chips',label:'Tipo',options:Object.keys(ACC_T).map(k=>({v:k,l:ACC_T[k][0],e:ACC_T[k][1]}))},
       {key:'balance',type:'money',label:'Saldo actual',neg:true,req:true,ph:'0,00',hint:'Si la cuenta está sobregirada, escribe el saldo en negativo.'},
+      {key:'bank',type:'chips',label:'Banco',options:BANKS.map(b=>({v:b[0],l:b[1]})),showIf:v=>v.type==='banco'||v.type==='ahorros'},
       {key:'invested',type:'money',label:'Total aportado',ph:'0,00',showIf:v=>v.type==='inversion',hint:'Lo que has puesto en esta inversión. Sirve para calcular tu rendimiento.'}
     ],
     onSubmit:o=>{
-      if(edit){a.name=o.name;a.type=o.type;a.balance=round2(o.balance);a.invested=o.type==='inversion'?round2(o.invested||0):0;recordHist(a);}
-      else{const na={id:uid(),name:o.name,type:o.type,balance:round2(o.balance),invested:o.type==='inversion'?round2(o.invested||0):0};S.accounts.push(na);recordHist(na);}
+      if(edit){a.name=o.name;a.type=o.type;a.bank=o.bank||'';a.balance=round2(o.balance);a.invested=o.type==='inversion'?round2(o.invested||0):0;recordHist(a);}
+      else{const na={id:uid(),name:o.name,type:o.type,bank:o.bank||'',balance:round2(o.balance),invested:o.type==='inversion'?round2(o.invested||0):0};S.accounts.push(na);recordHist(na);}
       commit(edit?'Cuenta actualizada':'Cuenta agregada');
     },
     onDelete:edit?()=>{S.accounts=S.accounts.filter(x=>x!==a);commit('Cuenta eliminada');}:null,
