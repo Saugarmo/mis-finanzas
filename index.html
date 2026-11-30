@@ -28,9 +28,9 @@
   --fb:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior-x:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior-x:none;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--fb);-webkit-font-smoothing:antialiased;overflow-x:clip;overscroll-behavior-x:none}
-#screen{touch-action:pan-y}
+#screen,body{touch-action:pan-y}
 body.lock{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -1082,6 +1082,7 @@ function applyTheme(){
   const m=document.querySelector('meta[name="theme-color"]');if(m) m.setAttribute('content',l?'#FFFFFF':'#0A0A0A');
 }
 function render(){
+  if(window.scrollX) window.scrollTo(0,window.scrollY);
   if(ui.liveT&&!(ui.tab==='inv'&&ui.live)){clearInterval(ui.liveT);ui.liveT=null;}
   applyTheme();
   document.body.classList.toggle('hide',!!S.settings.hide);
@@ -1626,6 +1627,7 @@ document.addEventListener('touchend',e=>{
   if(ui.tab==='tx') ui.month=ui.month||today().slice(0,7);
   ui.dir=dx<0?'l':'r';
   render();window.scrollTo(0,0);
+  if(window.scrollX) window.scrollTo(0,0);
 },{passive:true});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;const l=$('#txList');if(l) l.innerHTML=txListHtml();}
