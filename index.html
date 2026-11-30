@@ -1039,7 +1039,7 @@ function screenPlans(){
       if(free>0) h+='<p class="insight">Gastaste '+M(free)+' en categorías sin límite.</p>';
     }else h+=empty('Pon un límite mensual a categorías como Comida u Ocio y te mostraremos cuánto te queda.','Definir un límite','add-budget');
   }else{
-    h+=debtGoalHtml()+sec('Metas de ahorro',linkBtn('Agregar','add-goal'));
+    h+='<div style="margin-top:14px">'+debtGoalHtml()+'</div>'+sec('Metas de ahorro',linkBtn('Agregar','add-goal'));
     h+='<p class="insight" style="margin:0 2px 12px">Tu dinero ya está en tus cuentas. Las metas solo marcan cuánto de ese dinero estás reservando.</p>';
     if(S.goals.length){
       h+=S.goals.map(g=>{
