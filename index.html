@@ -602,7 +602,11 @@ const PLAT_LOGO={google1:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACg
 const PLAT_BY_CAT={Transporte:['uber','indrive'],Vivienda:['cnel','interagua','celerity'],Servicios:['claude','google1','uber','claro']};
 const CARD_FEE={uber:15};
 const TRF_FEE=0.41;
-const feeApplies=v=>v.type==='gasto'&&(v.pay==='transferencia'||cardPct(v)>0);
+// Comisiones por pago con transferencia según el banco de la cuenta y el tipo de pago
+const OP_FEE={servicio:{produbanco:0.31,pichincha:0.31,guayaquil:0.32},tarjeta:{produbanco:0.39,pichincha:0.39,guayaquil:0.41}};
+const OP_LBL={servicio:'pago de servicio',tarjeta:'pago de tarjeta'};
+const payFee=v=>{const a=S.accounts.find(x=>x.id===v.account);const t=OP_FEE[v.opPay];return (a&&t&&t[a.bank])||0;};
+const feeApplies=v=>v.type==='gasto'&&((v.pay==='transferencia'&&!!v.opPay)||cardPct(v)>0);
 const cardPct=v=>v.type==='gasto'&&(v.pay==='debito'||v.pay==='credito')&&v.category==='Transporte'?(CARD_FEE[v.platform]||0):0;
 const PAY_L={efectivo:'Efectivo',transferencia:'Transferencia',debito:'Tarjeta de débito',credito:'Tarjeta de crédito'};
 const PAY_OPTS=[{v:'efectivo',l:PAY_L.efectivo,e:'wallet'},{v:'transferencia',l:PAY_L.transferencia,e:'bank'},{v:'debito',l:PAY_L.debito,e:'card'},{v:'credito',l:PAY_L.credito,e:'card'}];
@@ -904,10 +908,10 @@ function smooth(pts){
 function cardCalcHtml(v){
   const amt=parseMoney(String(v.amount==null?'':v.amount).trim());
   const pct=cardPct(v),trf=v.type==='gasto'&&v.pay==='transferencia';
-  if(!(amt>0)) return '<span>Ingresa el consumo para ver cuánto pagarás con '+(trf?'transferencia':'tarjeta')+'.</span>';
-  const fee=trf?TRF_FEE:round2(amt*pct/100),tot=round2(amt+fee);
-  const lbl=trf?'+ comisión transferencia':'+ comisión '+pct+' %';
-  return '<span>Consumo '+fmt(amt)+'</span><span>'+lbl+': '+fmt(fee)+'</span><b>Total '+fmt(tot)+'</b>';
+  if(!(amt>0)) return '<span>Ingresa el consumo para ver cuánto pagarás.</span>';
+  const fee=trf?payFee(v):round2(amt*pct/100),tot=round2(amt+fee);
+  const lbl=trf?(fee>0?'+ comisión '+OP_LBL[v.opPay]:'Sin comisión registrada para este banco'):'+ comisión '+pct+' %';
+  return '<span>Consumo '+fmt(amt)+'</span><span>'+lbl+(fee>0?': '+fmt(fee):'')+'</span><b>Total '+fmt(tot)+'</b>';
 }
 function payRowsHtml(ym){
   const m={};let tot=0;
@@ -1296,7 +1300,7 @@ function txForm(tx,preType){
   const pt=preType==='ingreso'?'ingreso':'gasto';
   openForm({
     title:edit?'Editar movimiento':'Nuevo movimiento',
-    values:edit?{type:tx.type,amount:ns(round2(tx.amount-(tx.fee||0))),category:tx.category,platform:tx.platform||'',pay:tx.pay||'efectivo',account:tx.accountId||'',date:tx.date,note:tx.note||''}:{type:pt,amount:'',category:CATS[pt][0][0],platform:'',pay:'efectivo',account:defAcc(),date:today(),note:''},
+    values:edit?{type:tx.type,amount:ns(round2(tx.amount-(tx.fee||0))),category:tx.category,platform:tx.platform||'',pay:tx.pay||'efectivo',opPay:tx.opPay||'',account:tx.accountId||'',date:tx.date,note:tx.note||''}:{type:pt,amount:'',category:CATS[pt][0][0],platform:'',pay:'efectivo',opPay:'',account:defAcc(),date:today(),note:''},
     focus:edit?null:'amount',
     fields:[
       {key:'type',type:'seg',options:[{v:'gasto',l:'Gasto'},{v:'ingreso',l:'Ingreso'}]},
@@ -1305,6 +1309,7 @@ function txForm(tx,preType){
       {key:'category',type:'dd',label:'Categoría',options:v=>CATS[v.type].map(c=>({v:c[0],l:c[0],e:c[1]}))},
       {key:'platform',type:'dd',label:'Plataforma (opcional)',showIf:v=>v.type==='gasto'&&(PLAT_BY_CAT[v.category]||[]).length>0,options:v=>[{v:'',l:'Ninguna'}].concat((PLAT_BY_CAT[v.category]||[]).map(k=>({v:k,l:platLabel(k),img:PLAT_LOGO[k]})))},
       {key:'pay',type:'dd',label:'Forma de pago',showIf:v=>v.type==='gasto',options:PAY_OPTS},
+      {key:'opPay',type:'seg',label:'Tipo de pago por transferencia',showIf:v=>v.type==='gasto'&&v.pay==='transferencia',options:[{v:'servicio',l:'Servicio'},{v:'tarjeta',l:'Tarjeta'}]},
       {key:'account',type:'select',label:'Cuenta',options:accOptions(),half:true},
       {key:'date',type:'date',label:'Fecha',req:true,half:true},
       {key:'note',type:'text',label:'Nota (opcional)',ph:'Ej. almuerzo con el equipo'}
@@ -1315,10 +1320,11 @@ function txForm(tx,preType){
     onSubmit:o=>{
       const amt=round2(o.amount);
       const pct=cardPct(o),trf=o.type==='gasto'&&o.pay==='transferencia';
-      const fee=trf?TRF_FEE:(pct?round2(amt*pct/100):0);
+      if(trf&&!o.opPay) return 'Elige el tipo de pago por transferencia.';
+      const fee=trf?payFee(o):(pct?round2(amt*pct/100):0);
       const tot=round2(amt+fee);
-      if(edit){applyTx(tx,-1);Object.assign(tx,{type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note});applyTx(tx,1);}
-      else{const n={id:uid(),ts:Date.now(),type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note};S.tx.push(n);applyTx(n,1);}
+      if(edit){applyTx(tx,-1);Object.assign(tx,{type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?(o.opPay||''):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note});applyTx(tx,1);}
+      else{const n={id:uid(),ts:Date.now(),type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?(o.opPay||''):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note};S.tx.push(n);applyTx(n,1);}
       commit(o.type==='gasto'?'Gasto guardado':'Ingreso guardado');
     },
     onDelete:edit?()=>{applyTx(tx,-1);S.tx=S.tx.filter(t=>t!==tx);commit('Movimiento eliminado');}:null,
