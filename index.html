@@ -509,16 +509,18 @@ function fmt(n){
   return (n<0&&c>0?'-':'')+curSym()+grp(ent)+(dec?','+pad(dec):'');
 }
 const HIDDEN_TXT='******';
+// Al ocultar, solo se reemplazan los números: el símbolo, las comas y los puntos se mantienen.
+const maskNum=t=>String(t).replace(/\d/g,'*');
 function fmtBig(n,small){
-  if(S.settings.hide) return HIDDEN_TXT;
   const c=Math.round(Math.abs(n)*100),ent=Math.floor(c/100),dec=c%100;
+  if(S.settings.hide) return (n<0&&c>0?'-':'')+curSym()+maskNum(grp(ent))+'<span style="font-size:'+small+'px">,'+maskNum(pad(dec))+'</span>';
   return (n<0&&c>0?'-':'')+curSym()+grp(ent)+'<span style="font-size:'+small+'px">,'+pad(dec)+'</span>';
 }
 function curSym(){
   const cur=S.settings.currency;
   try{return new Intl.NumberFormat(LOC[cur]||'es',{style:'currency',currency:cur,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value;}catch(e){return '$';}
 }
-const M=(n,cls)=>'<span class="amt'+(cls?' '+cls:'')+'">'+(S.settings.hide&&cls&&cls.indexOf('agg')>=0?HIDDEN_TXT:esc(fmt(n)))+'</span>';
+const M=(n,cls)=>'<span class="amt'+(cls?' '+cls:'')+'">'+(S.settings.hide&&cls&&cls.indexOf('agg')>=0?esc(maskNum(fmt(n))):esc(fmt(n)))+'</span>';
 
 /* ---------- catálogos ---------- */
 const IC={
@@ -626,7 +628,7 @@ function payoff(d){
 const monthsText=n=>{const y=Math.floor(n/12),m=n%12;return (y?pl(y,'año','años'):'')+(y&&m?' y ':'')+(m||!y?pl(m,'mes','meses'):'');};
 
 /* ---------- bloques nuevos (inspirados en referencias) ---------- */
-const H_=v=>S.settings.hide?HIDDEN_TXT:v;
+const H_=v=>S.settings.hide?maskNum(v):v;
 const pctOf=(a,b)=>b>0?Math.round(a/b*100)+'%':'—';
 const VERSOS=[
   ['Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia.','Proverbios 3:5'],
