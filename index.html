@@ -313,12 +313,14 @@ html[data-theme="light"] .scrim{background:rgba(10,10,10,.35)}
 .vb{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border-radius:999px;background:rgba(10,10,10,.12);font-size:13px;font-weight:600;color:#0A0A0A}
 .refl{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:18px}
 .refl .rh{margin:0 0 8px}
-.refl .verse{font:600 17px/1.45 var(--fd);margin:10px 0 12px}
-.refl .frase{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;transition:opacity .4s ease;min-height:72px}
-.refl .frase.out{opacity:0}
-.refl .frase .fq{margin:0;font:500 15px/1.45 var(--fd)}
-.refl .frase .fa{display:block;margin-top:6px;color:var(--muted);font-size:13px}
-@media (prefers-reduced-motion:reduce){.refl .frase{transition:none}}
+.refl .verse{font:600 17px/1.45 var(--fd);margin:0}
+.refl .slot{overflow:hidden;margin:10px 0 12px;min-height:118px}
+.refl .sl{transition:transform .4s ease,opacity .4s ease}
+.refl .sl.exit{transform:translateX(40px);opacity:0}
+.refl .sl.pre{transform:translateX(-40px);opacity:0;transition:none}
+.refl .fq{margin:0;font:500 15px/1.45 var(--fd)}
+.refl .fa{display:block;margin-top:6px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){.refl .sl{transition:none}}
 .ins{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px 16px;border-radius:24px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted)}
 .ins b{color:var(--ink);font-weight:600}
 .ins svg{flex:none;color:var(--focus)}
@@ -685,7 +687,6 @@ const PREG=[
   '¿Cómo puedo ser generoso con lo que tengo hoy?',
   '¿Qué deuda o preocupación voy a poner en oración hoy?'
 ];
-// Frases de inversionistas y empresarios que rotan bajo el versículo (traducciones propias de citas muy conocidas)
 const FRASES=[
   ['El precio es lo que pagas; el valor es lo que recibes.','Warren Buffett'],
   ['Si no encuentras una forma de ganar dinero mientras duermes, morirás trabajando.','Warren Buffett'],
@@ -695,13 +696,24 @@ const FRASES=[
   ['El tiempo es dinero.','Benjamin Franklin']
 ];
 let FR_I=0;
-const fraseHtml=i=>{const f=FRASES[i];return '<p class="fq">“'+esc(f[0])+'”</p><small class="fa">— '+esc(f[1])+'</small>';};
+function slidesHtml(i,v){
+  if(i===0) return '<p class="verse">“'+esc(v[0])+'”</p><small class="fa">— '+esc(v[1])+'</small>';
+  const f=FRASES[(i-1)%FRASES.length];
+  return '<p class="fq">“'+esc(f[0])+'”</p><small class="fa">— '+esc(f[1])+'</small>';
+}
+const SLIDES_N=()=>FRASES.length+1;
 function startFrase(){
   if(window.__frT) return;
   window.__frT=setInterval(()=>{
-    const el=document.getElementById('frase');if(!el) return;
-    el.classList.add('out');
-    setTimeout(()=>{FR_I=(FR_I+1)%FRASES.length;const e2=document.getElementById('frase');if(e2){e2.innerHTML=fraseHtml(FR_I);e2.classList.remove('out');}},400);
+    const sl=document.querySelector('#frase .sl');if(!sl) return;
+    sl.classList.add('exit');
+    setTimeout(()=>{
+      FR_I=(FR_I+1)%SLIDES_N();
+      const cur=document.querySelector('#frase .sl');if(!cur) return;
+      const d=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/86400000);
+      cur.innerHTML=slidesHtml(FR_I,VERSOS[d%VERSOS.length]);
+      cur.classList.remove('exit');cur.classList.add('pre');void cur.offsetWidth;cur.classList.remove('pre');
+    },400);
   },6000);
 }
 function varBadge(){
@@ -722,7 +734,7 @@ function reflexionHtml(){
   const d=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/86400000);
   const v=VERSOS[d%VERSOS.length],q=PREG[d%PREG.length];
   startFrase();
-  return '<div class="refl"><div class="rh" style="margin:0"><b>Reflexión del día</b><span class="tag">'+esc(v[1])+'</span></div><p class="verse">“'+esc(v[0])+'”</p><p class="muted" style="margin:0;font-size:14px">'+esc(q)+'</p><div class="frase" id="frase">'+fraseHtml(FR_I)+'</div></div>';
+  return '<div class="refl"><div class="rh" style="margin:0"><b>Reflexión del día</b></div><div class="slot" id="frase"><div class="sl">'+slidesHtml(FR_I,v)+'</div></div><p class="muted" style="margin:0;font-size:14px">'+esc(q)+'</p></div>';
 }
 function rangeTx(ym){
   if(ui.per==='semana') return S.tx.filter(t=>t.date&&daysBetween(t.date,today())>=0&&daysBetween(t.date,today())<=6);
