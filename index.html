@@ -1325,26 +1325,33 @@ function txForm(tx,preType){
     delTitle:'¿Eliminar este movimiento?',delText:'Se devolverá su monto al saldo de la cuenta.'
   });
 }
+function trfCalcHtml(v){
+  const amt=parseMoney(String(v.amount==null?'':v.amount).trim());
+  if(!(amt>0)) return '<span>Ingresa el monto para ver la comisión de la transferencia.</span>';
+  const tot=round2(amt+TRF_FEE);
+  return '<span>Consumo '+fmt(amt)+'</span><span>+ comisión transferencia: '+fmt(TRF_FEE)+'</span><b>Total '+fmt(tot)+'</b>';
+}
 function transferForm(pre){
   if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
   openForm({
     title:'Transferir entre cuentas',
-    values:Object.assign({from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today(),inter:'no',fee:S.settings.fee?ns(S.settings.fee):''},pre||{}),
+    values:Object.assign({from:S.accounts[0].id,to:S.accounts[1].id,amount:'',date:today(),inter:'no'},pre||{}),
     focus:'amount',
     fields:[
       {key:'amount',type:'big',req:true,pos:true,name:'Monto'},
       {key:'from',type:'select',label:'Desde',options:S.accounts.map(a=>({v:a.id,l:a.name}))},
       {key:'to',type:'select',label:'Hacia',options:S.accounts.map(a=>({v:a.id,l:a.name}))},
       {key:'inter',type:'seg',options:[{v:'no',l:'Entre mis cuentas'},{v:'si',l:'Interbancaria'}]},
-      {key:'fee',type:'money',label:'Comisión de la transferencia',showIf:v=>v.inter==='si',half:true},
+      {key:'calc',type:'info',showIf:v=>v.inter==='si',text:trfCalcHtml},
       {key:'date',type:'date',label:'Fecha',req:true,half:true}
     ],
+    live:(v,sheet)=>{const el=sheet.querySelector('[data-info]');if(el) el.innerHTML=trfCalcHtml(v);},
     submit:'Transferir',
     onSubmit:o=>{
       if(o.from===o.to) return 'Elige dos cuentas distintas.';
       const a=S.accounts.find(x=>x.id===o.from),b=S.accounts.find(x=>x.id===o.to),amt=round2(o.amount);
       if(!a||!b) return 'Cuenta no válida.';
-      const fee=o.inter==='si'?round2(Math.max(0,Number(o.fee)||0)):0;
+      const fee=o.inter==='si'?TRF_FEE:0;
       // La transferencia sale por monto + comisión; la comisión queda registrada como gasto.
       a.balance=round2((a.balance||0)-amt);recordHist(a);
       b.balance=round2((b.balance||0)+amt);recordHist(b);
@@ -1353,7 +1360,6 @@ function transferForm(pre){
         const n={id:uid(),ts:Date.now(),type:'gasto',amount:fee,category:'Servicios',accountId:o.from,date:o.date,note:'Comisión transferencia interbancaria'};
         S.tx.push(n);applyTx(n,1);
       }
-      if(o.inter==='si') S.settings.fee=fee;
       commit(fee>0?'Transferencia y comisión registradas':'Transferencia hecha');
     }
   });
