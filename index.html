@@ -399,6 +399,8 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .brow{display:grid;grid-template-columns:1fr 104px 44px;gap:8px;margin-bottom:8px;align-items:center}
 .brow input{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);font:inherit}
 .brow button{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;padding:0}
+.vchip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px;padding:8px 8px 8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.vchip button{width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0;flex:none}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -520,6 +522,7 @@ const M=(n,cls)=>'<span class="amt'+(cls?' '+cls:'')+'">'+(S.settings.hide&&cls&
 
 /* ---------- catálogos ---------- */
 const IC={
+  refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
   card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>',
@@ -823,12 +826,16 @@ function banners(){
   return h;
 }
 
+// Hora en que se abrió esta versión de la app (para saber qué versión estás usando).
+const LOADED_AT=new Date();
+const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 function screenHome(){
   const name=(S.settings.name||'').trim()||'Saúl';
   const hr=new Date().getHours();
   const saludo=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches';
   const soon=upcoming().some(u=>u.days<=3);
   let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
+  h+='<div class="vchip"><span>Actualizado a las '+hhmm(LOADED_AT)+'</span><button type="button" data-act="refresh-app" aria-label="Buscar actualización">'+ic('refresh',16)+'</button></div>';
   h+=reflexionHtml();
   if(!S.accounts.length&&!S.tx.length&&!S.debts.length&&!S.recv.length){
     return h+'<section class="welcome"><h2>Tu dinero, en un solo lugar</h2><p>Empieza con lo que tienes hoy: agrega una cuenta con su saldo. Después suma tus deudas y registra tus gastos.</p>'+
@@ -1636,6 +1643,12 @@ function demoData(){
 
 /* ---------- eventos ---------- */
 const ACTS={
+  'refresh-app'(){
+    // Pide la versión más reciente al servidor y recarga la app.
+    const go=()=>location.reload();
+    if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(r=>r?r.update():null).then(go,go);}
+    else go();
+  },
   'toggle-hide'(){S.settings.hide=!S.settings.hide;save();render();},
   'settings'(){openSettings();},
   'add-account'(){accountForm();},
