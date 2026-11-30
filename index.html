@@ -1352,15 +1352,13 @@ function transferForm(pre){
       const a=S.accounts.find(x=>x.id===o.from),b=S.accounts.find(x=>x.id===o.to),amt=round2(o.amount);
       if(!a||!b) return 'Cuenta no válida.';
       const fee=o.inter==='si'?TRF_FEE:0;
-      // La transferencia sale por monto + comisión; la comisión queda registrada como gasto.
-      a.balance=round2((a.balance||0)-amt);recordHist(a);
+      // La transferencia se registra por su total (monto + comisión) desde la cuenta de origen.
+      const total=round2(amt+fee);
+      const n={id:uid(),ts:Date.now(),type:'gasto',amount:total,category:'Otros',accountId:o.from,date:o.date,note:'Transferencia a '+b.name+(fee>0?' (incl. comisión '+fmt(fee)+')':'')};
+      S.tx.push(n);applyTx(n,1);
       b.balance=round2((b.balance||0)+amt);recordHist(b);
       S.transfers.push({id:uid(),from:o.from,to:o.to,amount:amt,fee,date:o.date});
-      if(fee>0){
-        const n={id:uid(),ts:Date.now(),type:'gasto',amount:fee,category:'Servicios',accountId:o.from,date:o.date,note:'Comisión transferencia interbancaria'};
-        S.tx.push(n);applyTx(n,1);
-      }
-      commit(fee>0?'Transferencia y comisión registradas':'Transferencia hecha');
+      commit('Transferencia registrada por '+fmt(total));
     }
   });
 }
