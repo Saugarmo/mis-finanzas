@@ -1322,6 +1322,7 @@ function txForm(tx,preType){
     live:(v,sheet)=>{const el=sheet.querySelector('[data-info]');if(el) el.innerHTML=cardCalcHtml(v);},
     submit:edit?'Guardar cambios':'Guardar',
     onSubmit:o=>{
+      if(edit&&linkedTransfer(tx)) return 'Las transferencias no se editan: bórralas y regístralas otra vez.';
       const amt=round2(o.amount);
       const pct=cardPct(o),trf=o.type==='gasto'&&o.pay==='transferencia';
       const fee=trf?payFee(o):(pct?round2(amt*pct/100):0);
@@ -1330,7 +1331,16 @@ function txForm(tx,preType){
       else{const n={id:uid(),ts:Date.now(),type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?opPayOf(o):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note};S.tx.push(n);applyTx(n,1);}
       commit(o.type==='gasto'?'Gasto guardado':'Ingreso guardado');
     },
-    onDelete:edit?()=>{applyTx(tx,-1);S.tx=S.tx.filter(t=>t!==tx);commit('Movimiento eliminado');}:null,
+    onDelete:edit?()=>{
+      const tr=linkedTransfer(tx);
+      applyTx(tx,-1);S.tx=S.tx.filter(t=>t!==tx);
+      if(tr){
+        const b=tr.to?S.accounts.find(x=>x.id===tr.to):null;
+        if(b){b.balance=round2((b.balance||0)-(tr.amount||0));recordHist(b);}
+        S.transfers=S.transfers.filter(x=>x!==tr);
+      }
+      commit('Movimiento eliminado');
+    }:null,
     delTitle:'¿Eliminar este movimiento?',delText:'Se devolverá su monto al saldo de la cuenta.'
   });
 }
@@ -1345,6 +1355,11 @@ function trfCalcHtml(v){
   if(!(amt>0)) return '<span>Ingresa el monto para ver la comisión.</span>';
   const fee=trfFee(v),tot=round2(amt+fee);
   return '<span>Consumo '+fmt(amt)+'</span><span>'+(fee>0?'+ comisión transferencia interbancaria: '+fmt(fee):'Sin comisión (mismo banco)')+'</span><b>Total '+fmt(tot)+'</b>';
+}
+// Transferencia asociada a un movimiento (las antiguas se buscan por cuenta, fecha y monto)
+function linkedTransfer(t){
+  if(t.transferId) return S.transfers.find(x=>x.id===t.transferId)||null;
+  return S.transfers.find(x=>x.from===t.accountId&&x.date===t.date&&round2((x.amount||0)+(x.fee||0))===round2(t.amount))||null;
 }
 function transferForm(pre){
   if(S.accounts.length<2){toast('Necesitas al menos 2 cuentas para transferir.');return;}
@@ -1378,10 +1393,11 @@ function transferForm(pre){
         toName=b.name;
       }
       const fee=trfFee(o),total=round2(amt+fee);
-      const n={id:uid(),ts:Date.now(),type:'gasto',amount:total,category:'Otros',accountId:a.id,date:o.date,note:'Transferencia a '+toName+(fee>0?' (incl. comisión '+fmt(fee)+')':'')};
+      const tid=uid();
+      const n={id:uid(),ts:Date.now(),transferId:tid,type:'gasto',amount:total,category:'Otros',accountId:a.id,date:o.date,note:'Transferencia a '+toName+(fee>0?' (incl. comisión '+fmt(fee)+')':'')};
       S.tx.push(n);applyTx(n,1);
       if(b){b.balance=round2((b.balance||0)+amt);recordHist(b);}
-      S.transfers.push({id:uid(),from:a.id,to:b?b.id:null,toBank:o.dest==='tercero'?o.tbank:(b&&b.bank)||'',toName,amount:amt,fee,date:o.date});
+      S.transfers.push({id:tid,from:a.id,to:b?b.id:null,toBank:o.dest==='tercero'?o.tbank:(b&&b.bank)||'',toName,amount:amt,fee,date:o.date});
       commit('Transferencia registrada por '+fmt(total));
     }
   });
