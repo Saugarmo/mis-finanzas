@@ -223,6 +223,9 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 .pcard{display:flex;align-items:center;gap:14px;border-radius:28px;padding:18px}
 .pav{width:56px;height:56px;border-radius:999px;background:#EEF54B;color:#0A0A0A;display:grid;place-items:center;font:700 24px var(--fd);flex:none}
 .pr{margin-top:14px}
+.qirow{display:flex;justify-content:center;gap:14px;margin:6px 0 18px}
+.qi{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.qi.on{background:var(--accent,#EEF54B);color:#0A0A0A;border-color:transparent}
 .nav{position:fixed;left:20px;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:440px;margin:0 auto;height:72px;border-radius:999px;background:rgba(22,22,22,.85);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);padding:0 10px;z-index:20}
 .nav-in{height:100%;display:flex;align-items:center;justify-content:space-around;position:relative}
 .nav-ind{position:absolute;left:0;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:99px;background:rgba(238,245,75,.16);pointer-events:none;z-index:0;transition:transform .3s cubic-bezier(.23,1,.32,1),opacity .2s}
@@ -973,7 +976,7 @@ function screenInv(){
 /* ---------- pantallas ---------- */
 function top(title){
   const h=!!hiddenNow();
-  return '<header class="hdr"><button class="dcard ib" data-act="back" aria-label="Volver">'+ic('chevl',20)+'</button><div class="ht">'+esc(title)+'</div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-hide" aria-label="'+(h?'Mostrar totales':'Ocultar totales')+'" aria-pressed="'+h+'">'+ic(h?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="settings" aria-label="Más opciones">'+ic('dots',20)+'</button></div></header>';
+  return '<header class="hdr"><button class="dcard ib" data-act="back" aria-label="Volver">'+ic('chevl',20)+'</button><div class="ht">'+esc(title)+'</div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="'+(ui.tab==='profile'?'toggle-hide-all':'toggle-hide')+'" aria-label="'+(h?'Mostrar totales':'Ocultar totales')+'" aria-pressed="'+h+'">'+ic(h?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="settings" aria-label="Más opciones">'+ic('dots',20)+'</button></div></header>';
 }
 const sec=(title,right)=>'<div class="sec"><h2>'+esc(title)+'</h2>'+(right||'')+'</div>';
 const linkBtn=(label,act,id)=>'<button class="link" data-act="'+act+'"'+(id?' data-id="'+id+'"':'')+'>'+esc(label)+'</button>';
@@ -1108,7 +1111,12 @@ function screenAccounts(){
 function screenProfile(){
   const name=(S.settings.name||'').trim()||'Amigo';
   const pr=(g,label,right,act)=>'<button class="row" data-act="'+act+'"><span class="ico" style="--c:#EEF54B;color:#EEF54B">'+ic(g,20)+'</span><span class="t"><b>'+label+'</b></span><span class="a" style="font-size:14px;color:var(--muted)">'+right+'</span></button>';
-  return top('Perfil')+
+  const qi=(g,act,on,label)=>'<button class="qi'+(on?' on':'')+'" data-act="'+act+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+!!on+'">'+ic(g,20)+'</button>';
+  const qrow='<div class="qirow">'+
+    qi(S.settings.hide?'eyeoff':'eye','toggle-hide-all',S.settings.hide,'Ocultar montos en todo')+
+    qi(S.settings.theme==='light'?'moon':'sun','toggle-theme',false,'Fondo: '+(S.settings.theme==='light'?'blanco':'oscuro'))+
+    qi('spark','toggle-simple',S.settings.simple,'Modo simple')+'</div>';
+  return top('Perfil')+qrow+
     '<div class="dcard pcard"><div class="pav">'+esc(name.charAt(0).toUpperCase())+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></div>'+
     '<div class="list pr">'+
       pr('bank','Mis cuentas',S.accounts.length,'go-accounts')+
@@ -1118,9 +1126,6 @@ function screenProfile(){
       pr('pie','Presupuesto','','go-budget')+
       pr('target','Metas',S.goals.length,'go-goals')+
       pr('trend','Inversiones',S.accounts.filter(a=>a.type==='inversion').length,'go-inv')+
-      pr(S.settings.hide?'eyeoff':'eye','Ocultar montos en todo',S.settings.hide?'Sí':'No','toggle-hide-all')+
-      pr(S.settings.theme==='light'?'moon':'sun','Fondo',S.settings.theme==='light'?'Blanco':'Oscuro','toggle-theme')+
-      pr('spark','Modo simple',S.settings.simple?'Sí':'No','toggle-simple')+
       pr('sliders','Ajustes y copia de seguridad','','settings')+
     '</div>';
 }
