@@ -1924,7 +1924,7 @@ function openSettings(){
     '<button class="btn ghost" data-act="copy-backup">Copiar copia como texto</button>'+
     '<label class="btn ghost" for="restoreFile" style="cursor:pointer">Restaurar desde archivo</label><input id="restoreFile" aria-label="Archivo de copia" type="file" accept=".json,application/json" hidden>'+
     '<details><summary>Restaurar pegando el texto</summary><div class="stack" style="margin-top:10px"><textarea id="pasteBackup" placeholder="Pega aquí la copia"></textarea><button class="btn ghost small" data-act="restore-paste">Restaurar</button></div></details>'+
-    '<h3>Instalar en el teléfono</h3><ol class="steps"><li>Abre esta página en el navegador del teléfono (Safari en iPhone, Chrome en Android).</li><li>iPhone: toca Compartir y luego «Agregar a pantalla de inicio».</li><li>Android: abre el menú ⋮ y elige «Agregar a pantalla de inicio» o «Instalar app».</li></ol>'+
+    '<h3>Cuenta de Google</h3>'+(!GOOGLE_CLIENT_ID?'<p class="txt" style="font-size:14px">Falta configurar el ID de cliente de Google en el código para activar esta opción.</p>':S.settings.google?'<p class="txt" style="font-size:14px">Conectada como <b>'+esc(S.settings.google.name||S.settings.google.email)+'</b>'+(S.settings.google.email?' · '+esc(S.settings.google.email):'')+(S.settings.gLast?'. Último respaldo en Drive: '+esc(new Date(S.settings.gLast).toLocaleString('es-EC')):'')+'</p>'+'<button class="btn primary" data-act="g-backup">Respaldar en Google Drive</button><button class="btn ghost" data-act="g-restore">Restaurar desde Google Drive</button><button class="btn ghost" data-act="g-disconnect">Desconectar</button>':'<p class="txt" style="font-size:14px">Inicia sesión para guardar una copia privada en tu Google Drive. Solo la app puede ver ese archivo.</p><button class="btn primary" data-act="g-connect">Conectar con Google</button>')+'<h3>Instalar en el teléfono</h3><ol class="steps"><li>Abre esta página en el navegador del teléfono (Safari en iPhone, Chrome en Android).</li><li>iPhone: toca Compartir y luego «Agregar a pantalla de inicio».</li><li>Android: abre el menú ⋮ y elige «Agregar a pantalla de inicio» o «Instalar app».</li></ol>'+
     '<h3>Zona de cuidado</h3><button class="btn ghost" data-act="demo">Cargar datos de ejemplo</button><button class="btn ghost" style="color:var(--exp)" data-act="erase">Borrar todos mis datos</button>'+
     '</div></div><div class="sheet-f"><button class="btn primary" data-close>Listo</button></div>');
 }
@@ -1933,6 +1933,78 @@ async function doExport(){
   const json=JSON.stringify(S,null,2),fn='mis-finanzas-'+today()+'.json';
   try{await DL.save({filename:fn,data:json});stamp();toast('Copia guardada');}
   catch(e){toast('No se pudo guardar. Prueba con «Copiar copia como texto».');}
+}
+/* ---------- Cuenta de Google (inicio de sesión y respaldo en Google Drive, carpeta privada de la app) ---------- */
+const GOOGLE_CLIENT_ID='';  // ID de cliente OAuth (tipo "Aplicación web") creado en Google Cloud
+const G_SCOPE='openid email profile https://www.googleapis.com/auth/drive.appdata';
+const G_FILE='balance-respaldo.json';
+let gTok=null,gTokExp=0;
+function gScript(){return new Promise((res,rej)=>{
+  if(window.google&&google.accounts&&google.accounts.oauth2) return res();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onload=()=>res();s.onerror=()=>rej(new Error('script'));document.head.appendChild(s);
+});}
+async function gAuth(){
+  if(gTok&&Date.now()<gTokExp) return gTok;
+  await gScript();
+  return new Promise((res,rej)=>{
+    const c=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:G_SCOPE,
+      callback:r=>{if(r.error){rej(new Error(r.error));return;}gTok=r.access_token;gTokExp=Date.now()+((Number(r.expires_in)||3600)-60)*1000;res(gTok);},
+      error_callback:e=>rej(new Error(e&&e.type||'auth'))});
+    c.requestAccessToken({prompt:''});
+  });
+}
+async function gApi(url,opt={}){
+  let t=await gAuth();
+  let r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){gTok=null;t=await gAuth();r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});}
+  return r;
+}
+async function gFileId(){
+  const q=encodeURIComponent("name='"+G_FILE+"' and trashed=false");
+  const r=await gApi('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+q);
+  if(!r.ok) throw new Error('list');
+  const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null;
+}
+function gRefresh(){if(document.querySelector('.sheet')&&document.querySelector('[data-act="g-connect"],[data-act="g-backup"]')) openSettings();}
+async function gConnect(){
+  if(!GOOGLE_CLIENT_ID){toast('Falta configurar el ID de cliente de Google.');return;}
+  try{
+    await gAuth();
+    const r=await gApi('https://www.googleapis.com/oauth2/v3/userinfo');
+    if(!r.ok) throw new Error('userinfo');
+    const u=await r.json();
+    S.settings.google={name:u.name||'',email:u.email||'',picture:u.picture||''};
+    save();toast('Conectado con Google');render();gRefresh();
+  }catch(e){toast('No se pudo conectar con Google.');}
+}
+function gDisconnect(){
+  try{if(gTok&&window.google&&google.accounts) google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}
+  gTok=null;gTokExp=0;delete S.settings.google;save();toast('Cuenta de Google desconectada');render();gRefresh();
+}
+async function gBackup(){
+  if(!S.settings.google){toast('Conecta tu cuenta de Google primero.');return;}
+  try{
+    const body=JSON.stringify(S);
+    const id=await gFileId();
+    const meta=id?{name:G_FILE}:{name:G_FILE,parents:['appDataFolder']};
+    const b='balance'+Date.now();
+    const multi='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+    const url=id?'https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=multipart':'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+    const r=await gApi(url,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:multi});
+    if(!r.ok) throw new Error('upload');
+    S.settings.gLast=new Date().toISOString();save();toast('Respaldo guardado en Google Drive');render();gRefresh();
+  }catch(e){toast('No se pudo respaldar en Google Drive.');}
+}
+async function gRestore(){
+  if(!S.settings.google){toast('Conecta tu cuenta de Google primero.');return;}
+  try{
+    const id=await gFileId();
+    if(!id){toast('Todavía no hay respaldo en Google Drive.');return;}
+    const r=await gApi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media');
+    if(!r.ok) throw new Error('download');
+    importJSON(await r.text());
+  }catch(e){toast('No se pudo leer el respaldo de Google Drive.');}
 }
 async function copyBackup(){
   const json=JSON.stringify(S);
@@ -2049,6 +2121,10 @@ const ACTS={
   'contrib-goal'(id){const g=S.goals.find(x=>x.id===id);if(g) contribForm(g);},
   'export'(){doExport();},
   'copy-backup'(){copyBackup();},
+  'g-connect'(){gConnect();},
+  'g-disconnect'(){gDisconnect();},
+  'g-backup'(){gBackup();},
+  'g-restore'(){gRestore();},
   'restore-paste'(){const t=$('#pasteBackup');if(t&&t.value.trim()) importJSON(t.value);else toast('Pega primero el texto de la copia.');},
   'erase'(){confirmBox('¿Borrar todos tus datos?','Se eliminarán cuentas, movimientos, deudas y metas de este dispositivo. Descarga una copia antes si quieres conservarlos.','Borrar todo',()=>{S=defaults();ui.tab='home';commit('Datos borrados');});}
 };
