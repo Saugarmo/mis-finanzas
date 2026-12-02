@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* look nuevo: oscuro, lima y pasteles */
-:root{
+:root{--pico:#EEF54B;
   box-sizing:border-box;color-scheme:dark;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
@@ -265,7 +265,7 @@ button:active{transform:scale(.96);opacity:.85}
   .dcard.ri:hover,.gcard:hover,.card:hover{transform:none}
 }
 /* tema claro (fondo blanco) */
-html[data-theme="light"]{color-scheme:light;--bg:#FFFFFF;--surface:#F4F5F1;--ink:#0A0A0A;--muted:#5E665B;--line:rgba(0,0,0,.08);--soft:#ECEEE8;--inc:#0E7A4E;--exp:#C2185B;--warn:#8A6A00;--focus:#0E5B40;--c1:#C2185B;--c2:#0E7A4E;--c3:#6E7500;--dash:#C9CCC4}
+html[data-theme="light"]{color-scheme:light;--pico:#5E6B00;--bg:#FFFFFF;--surface:#F4F5F1;--ink:#0A0A0A;--muted:#5E665B;--line:rgba(0,0,0,.08);--soft:#ECEEE8;--inc:#0E7A4E;--exp:#C2185B;--warn:#8A6A00;--focus:#0E5B40;--c1:#C2185B;--c2:#0E7A4E;--c3:#6E7500;--dash:#C9CCC4}
 html[data-theme="light"] .dcard{background:#F4F5F1;border-color:rgba(0,0,0,.06);color:#0A0A0A}
 html[data-theme="light"] .sal,html[data-theme="light"] .al,html[data-theme="light"] .chartm,html[data-theme="light"] .hh button,html[data-theme="light"] .ri .tx small{color:#5E665B}
 html[data-theme="light"] .qk button{color:#0A0A0A}
@@ -1110,7 +1110,7 @@ function screenAccounts(){
 }
 function screenProfile(){
   const name=(S.settings.name||'').trim()||'Amigo';
-  const pr=(g,label,right,act)=>'<button class="row" data-act="'+act+'"><span class="ico" style="--c:#EEF54B;color:#EEF54B">'+ic(g,20)+'</span><span class="t"><b>'+label+'</b></span><span class="a" style="font-size:14px;color:var(--muted)">'+right+'</span></button>';
+  const pr=(g,label,right,act)=>'<button class="row" data-act="'+act+'"><span class="ico" style="--c:var(--pico);color:var(--pico)">'+ic(g,20)+'</span><span class="t"><b>'+label+'</b></span><span class="a" style="font-size:14px;color:var(--muted)">'+right+'</span></button>';
   const qi=(g,act,on,label)=>'<button class="qi'+(on?' on':'')+'" data-act="'+act+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+!!on+'">'+ic(g,20)+'</button>';
   const qrow='<div class="qirow">'+
     qi(S.settings.hide?'eyeoff':'eye','toggle-hide-all',S.settings.hide,'Ocultar montos en todo')+
