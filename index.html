@@ -916,7 +916,7 @@ function banners(){
 const LOADED_AT=new Date();
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 function screenHome(){
-  const name=(S.settings.name||'').trim()||'Saúl';
+  const name=(S.settings.name||'').trim()||'Amigo';
   const hr=new Date().getHours();
   const saludo=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches';
   const soon=upcoming().some(u=>u.days<=3);
@@ -1027,7 +1027,7 @@ function screenAccounts(){
   return h+'<button class="btn primary wide" style="margin-top:16px" data-act="add-account">Agregar cuenta</button>';
 }
 function screenProfile(){
-  const name=(S.settings.name||'').trim()||'Saúl';
+  const name=(S.settings.name||'').trim()||'Amigo';
   const pr=(g,label,right,act)=>'<button class="row" data-act="'+act+'"><span class="ico" style="--c:#EEF54B;color:#EEF54B">'+ic(g,20)+'</span><span class="t"><b>'+label+'</b></span><span class="a" style="font-size:14px;color:var(--muted)">'+right+'</span></button>';
   return top('Perfil')+
     '<div class="dcard pcard"><div class="pav">'+esc(name.charAt(0).toUpperCase())+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></div>'+
