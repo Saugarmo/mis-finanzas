@@ -779,8 +779,12 @@ function donutHtml(f,ym){
   if(!tot) return '<div class="panel" style="margin-top:14px"><p class="muted" style="margin:0">Sin '+(type==='ingreso'?'ingresos':'gastos')+' en este periodo.</p></div>';
   const R=54,SW=16,GAP=7,C=2*Math.PI*R;let off=0;
   const es=Object.keys(m).map(k=>[k,m[k]]).sort((a,b)=>b[1]-a[1]);
-  const segs=es.map(e=>{const c=catInfo(type,e[0]),len=e[1]/tot*C,d=Math.max(0.1,len-GAP-SW);
-    const out='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c.c+'" stroke-width="'+SW+'" stroke-linecap="round" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-(off+SW/2)).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
+  const segs=es.map(e=>{const c=catInfo(type,e[0]),len=e[1]/tot*C;
+    // Tramos grandes: extremos redondos. Tramos pequeños: extremos rectos, para que no invadan el espacio del vecino.
+    const round=len-GAP>=SW;
+    const d=round?len-GAP-SW:Math.max(0.1,len-GAP);
+    const start=round?off+SW/2:off+GAP/2;
+    const out='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c.c+'" stroke-width="'+SW+'" stroke-linecap="'+(round?'round':'butt')+'" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-start).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
     off+=len;return out;}).join('');
   const leg=es.map(e=>{const c=catInfo(type,e[0]);return '<div><span><i style="--c:'+c.c+'"></i>'+esc(c.n)+'</span><b>'+Math.round(e[1]/tot*100)+'%</b></div>';}).join('');
   return '<div class="panel" style="margin-top:14px"><div class="dwrap"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Distribución por categoría">'+segs+'</svg><div class="dc"><small class="muted">'+esc(type==='ingreso'?'Total de ingresos':'Total de gastos')+'</small><div class="dt">'+M(tot,'agg')+'</div><small class="muted">'+esc(per)+'</small></div></div><div class="dleg">'+leg+'</div></div>'+insightHtml(ym,type);
