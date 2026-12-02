@@ -777,15 +777,23 @@ function donutHtml(f,ym){
   const tot=round2(Object.keys(m).reduce((a,k)=>a+m[k],0));
   const per=ui.per==='semana'?'Últimos 7 días':ui.per==='año'?'Año '+ym.slice(0,4):monthLabel(ym);
   if(!tot) return '<div class="panel" style="margin-top:14px"><p class="muted" style="margin:0">Sin '+(type==='ingreso'?'ingresos':'gastos')+' en este periodo.</p></div>';
-  const R=54,SW=16,GAP=7,C=2*Math.PI*R;let off=0;
+  const R=54,SW=16,GAP=7,C=2*Math.PI*R;
   const es=Object.keys(m).map(k=>[k,m[k]]).sort((a,b)=>b[1]-a[1]);
-  const segs=es.map(e=>{const c=catInfo(type,e[0]),len=e[1]/tot*C;
-    // Tramos grandes: extremos redondos. Tramos pequeños: extremos rectos, para que no invadan el espacio del vecino.
-    const round=len-GAP>=SW;
-    const d=round?len-GAP-SW:Math.max(0.1,len-GAP);
-    const start=round?off+SW/2:off+GAP/2;
-    const out='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c.c+'" stroke-width="'+SW+'" stroke-linecap="'+(round?'round':'butt')+'" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-start).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
-    off+=len;return out;}).join('');
+  // Reparto del anillo: cada categoría ocupa su parte proporcional, pero nunca menos que un punto redondo (SW), y siempre hay un espacio fijo (GAP) entre categorías.
+  const avail=C-es.length*GAP,spans=es.map(()=>0),fixed=es.map(()=>false);
+  for(let pass=0;pass<es.length;pass++){
+    const fixedSum=fixed.reduce((acc,f)=>f?acc+SW:acc,0);
+    const freeShare=es.reduce((acc,e,i)=>fixed[i]?acc:acc+e[1],0);
+    if(freeShare<=0) break;
+    let changed=false;
+    es.forEach((e,i)=>{if(fixed[i]) return;spans[i]=(avail-fixedSum)*e[1]/freeShare;if(spans[i]<SW){fixed[i]=true;changed=true;}});
+    if(!changed) break;
+  }
+  es.forEach((e,i)=>{if(fixed[i]) spans[i]=SW;});
+  let off=0;
+  const segs=es.map((e,i)=>{const c=catInfo(type,e[0]),span=spans[i],d=Math.max(0.01,span-SW);
+    const out='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c.c+'" stroke-width="'+SW+'" stroke-linecap="round" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-(off+SW/2)).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
+    off+=span+GAP;return out;}).join('');
   const leg=es.map(e=>{const c=catInfo(type,e[0]);return '<div><span><i style="--c:'+c.c+'"></i>'+esc(c.n)+'</span><b>'+Math.round(e[1]/tot*100)+'%</b></div>';}).join('');
   return '<div class="panel" style="margin-top:14px"><div class="dwrap"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Distribución por categoría">'+segs+'</svg><div class="dc"><small class="muted">'+esc(type==='ingreso'?'Total de ingresos':'Total de gastos')+'</small><div class="dt">'+M(tot,'agg')+'</div><small class="muted">'+esc(per)+'</small></div></div><div class="dleg">'+leg+'</div></div>'+insightHtml(ym,type);
 }
