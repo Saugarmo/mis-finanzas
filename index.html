@@ -1353,6 +1353,7 @@ function beginDrag(j,d){
   const sc=$('#screen'),W=window.innerWidth,y=window.scrollY;
   clearGhosts();
   const gO=makeGhost(sc.innerHTML,y),gN=makeGhost(screenFor(TAB_ORDER[j]),0);
+  placeSegs(gN);
   gN.firstChild.style.transform='translate3d('+(d==='l'?W:-W)+'px,0,0)';
   sc.style.visibility='hidden';
   dragG={gOi:gO.firstChild,gNi:gN.firstChild,W,d,y,j,dx:0};
@@ -1398,8 +1399,8 @@ function keepSegs(olds){
     ns.replaceWith(os);
   });
 }
-function placeSegs(){
-  document.querySelectorAll('.seg').forEach(seg=>{
+function placeSegs(root){
+  (root||document).querySelectorAll('.seg').forEach(seg=>{
     const on=seg.querySelector('button.on');if(!on) return;
     const key=[...seg.querySelectorAll('button')].map(b=>b.textContent.trim()).join('|');
     let ind=seg.querySelector(':scope>.segind');
