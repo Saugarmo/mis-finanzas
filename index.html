@@ -448,6 +448,19 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .brow button{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;padding:0}
 .vchip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 20px;padding:6px 6px 6px 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .vchip button{width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0;flex:none}
+
+/* ===== Movimiento fluido (tipo iOS) ===== */
+.seg{position:relative}
+.seg .segind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--accent);pointer-events:none;z-index:0;transition:transform .5s cubic-bezier(0.32,0.72,0,1),width .5s cubic-bezier(0.32,0.72,0,1)}
+.seg .segind.still{transition:none}
+.seg button{position:relative;z-index:1}
+.seg button.on{background:none}
+.pglayer{position:fixed;inset:0;overflow:hidden;background:var(--bg);z-index:19;pointer-events:none}
+.pg-in{position:absolute;left:0;right:0;top:0;will-change:transform}
+.pg-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#toast{transform:translate(-50%,16px) scale(.92);filter:blur(6px);transition:opacity .35s cubic-bezier(0.22,1,0.36,1),transform .5s cubic-bezier(0.32,0.72,0,1),filter .35s cubic-bezier(0.22,1,0.36,1)}
+#toast.show{transform:translate(-50%,0) scale(1);filter:none}
+body.quiet .seg .segind{transition:none!important}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1229,6 +1242,92 @@ function applyTheme(){
 }
 // Re-dibuja sin repetir las animaciones de entrada (evita el parpadeo al ocultar montos o cambiar el fondo).
 function quietRender(){document.body.classList.add('quiet');render();clearTimeout(ui.qT);ui.qT=setTimeout(()=>document.body.classList.remove('quiet'),700);}
+
+// ===== Movimiento fluido: capas de página, arrastre, segmentado y listas =====
+const EASE_PAGE='cubic-bezier(0.32,0.72,0,1)';
+const EASE_SOFT='cubic-bezier(0.22,1,0.36,1)';
+const SCREENS=()=>({home:screenHome,tx:screenTx,analysis:screenAnalysis,profile:screenProfile,accounts:screenAccounts,debts:screenDebts,plans:screenPlans,inv:screenInv});
+function screenFor(t){const prev=ui.tab;ui.tab=t;try{return SCREENS()[t]();}finally{ui.tab=prev;}}
+function makeGhost(html,y){
+  const g=document.createElement('div');g.className='pglayer';
+  g.innerHTML='<div class="wrap pg-in" style="transform:translate3d(0,'+(-y)+'px,0)">'+html+'</div><div class="pg-dim"></div>';
+  document.body.appendChild(g);return g;
+}
+function clearGhosts(){document.querySelectorAll('.pglayer').forEach(g=>g.remove());const sc=$('#screen');if(sc) sc.style.visibility='';}
+// Cambio de página: la anterior se aleja con paralaje y se oscurece; la nueva entra desde su lado.
+function pageIn(d,prevHTML,prevY){
+  const sc=$('#screen'),W=window.innerWidth;
+  clearGhosts();
+  if(!prevHTML||!d) return;
+  const g=makeGhost(prevHTML,prevY),gi=g.firstChild,dim=g.lastChild,to=d==='l'?-0.28:0.28;
+  gi.animate([{transform:'translate3d(0,'+(-prevY)+'px,0)'},{transform:'translate3d('+(to*W)+'px,'+(-prevY)+'px,0)'}],{duration:480,easing:EASE_PAGE,fill:'forwards'});
+  dim.animate([{opacity:0},{opacity:.15}],{duration:480,easing:EASE_PAGE,fill:'forwards'});
+  setTimeout(()=>g.remove(),520);
+  sc.classList.remove('enter','from-l','from-r');void sc.offsetWidth;sc.classList.add('enter');
+  sc.animate([{transform:'translate3d('+(d==='l'?W:-W)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:480,easing:EASE_PAGE});
+}
+// Arrastre con el dedo: la página actual y la siguiente se mueven juntas.
+let dragG=null;
+function beginDrag(j,d){
+  const sc=$('#screen'),W=window.innerWidth,y=window.scrollY;
+  clearGhosts();
+  const gO=makeGhost(sc.innerHTML,y),gN=makeGhost(screenFor(TAB_ORDER[j]),0);
+  gN.firstChild.style.transform='translate3d('+(d==='l'?W:-W)+'px,0,0)';
+  sc.style.visibility='hidden';
+  dragG={gOi:gO.firstChild,gNi:gN.firstChild,dim:gO.lastChild,W,d,y,j,dx:0};
+}
+function moveDrag(dx){
+  if(!dragG) return;
+  const G=dragG;G.dx=dx;
+  G.gOi.style.transform='translate3d('+dx+'px,'+(-G.y)+'px,0)';
+  G.gNi.style.transform='translate3d('+(dx+(G.d==='l'?G.W:-G.W))+'px,0,0)';
+  G.dim.style.opacity=Math.min(.15,Math.abs(dx)/G.W*.15);
+}
+function endDrag(dx,vel){
+  const G=dragG;if(!G) return;dragG=null;
+  const {gOi,gNi,dim,W,d,y,j}=G;
+  const towards=d==='l'?dx<0:dx>0;
+  const commit=towards&&(Math.abs(dx)>W*0.3||Math.abs(vel)>0.5);
+  const dur=commit?460:380,ease=commit?EASE_PAGE:EASE_SOFT;
+  const oS='translate3d('+dx+'px,'+(-y)+'px,0)',nS='translate3d('+(dx+(d==='l'?W:-W))+'px,0,0)';
+  const oE=commit?'translate3d('+(d==='l'?-0.28*W:0.28*W)+'px,'+(-y)+'px,0)':'translate3d(0,'+(-y)+'px,0)';
+  const nE=commit?'translate3d(0,0,0)':'translate3d('+(d==='l'?W:-W)+'px,0,0)';
+  const a=gOi.animate([{transform:oS},{transform:oE}],{duration:dur,easing:ease,fill:'forwards'});
+  gNi.animate([{transform:nS},{transform:nE}],{duration:dur,easing:ease,fill:'forwards'});
+  dim.animate([{opacity:dim.style.opacity||0},{opacity:commit?.15:0}],{duration:dur,easing:ease,fill:'forwards'});
+  a.onfinish=()=>{
+    if(commit){
+      ui.dir=d;ui.tab=TAB_ORDER[j];
+      if(ui.tab==='tx') ui.month=ui.month||today().slice(0,7);
+      window.__skipIn=true;window.scrollTo(0,0);
+      render();
+    }
+    clearGhosts();
+  };
+}
+// Control segmentado: la píldora se desliza de una opción a otra, también al volver a dibujar.
+const SEG_MEMO={};
+function placeSegs(){
+  document.querySelectorAll('.seg').forEach(seg=>{
+    const on=seg.querySelector('button.on');if(!on) return;
+    const key=[...seg.querySelectorAll('button')].map(b=>b.textContent.trim()).join('|');
+    let ind=seg.querySelector(':scope>.segind');
+    if(!ind){ind=document.createElement('i');ind.className='segind';seg.insertBefore(ind,seg.firstChild);}
+    const x=on.offsetLeft,w=on.offsetWidth,m=SEG_MEMO[key]||{x,w};
+    ind.classList.add('still');ind.style.transform='translate3d('+m.x+'px,0,0)';ind.style.width=m.w+'px';void ind.offsetWidth;ind.classList.remove('still');
+    ind.style.transform='translate3d('+x+'px,0,0)';ind.style.width=w+'px';
+    SEG_MEMO[key]={x,w};
+  });
+}
+// Listas: los elementos que cambian de lugar se deslizan a su nueva posición; los nuevos aparecen suave.
+function flipList(prev){
+  document.querySelectorAll('#screen [data-id]').forEach(el=>{
+    const id=el.dataset.id;
+    if(prev[id]===undefined){el.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:320,easing:EASE_SOFT});return;}
+    const dy=prev[id]-el.getBoundingClientRect().top;
+    if(Math.abs(dy)>1) el.animate([{transform:'translate3d(0,'+dy+'px,0)'},{transform:'translate3d(0,0,0)'}],{duration:420,easing:EASE_PAGE});
+  });
+}
 function render(){
   if(window.scrollX) window.scrollTo(0,window.scrollY);
   if(ui.liveT&&!(ui.tab==='inv'&&ui.live)){clearInterval(ui.liveT);ui.liveT=null;}
@@ -1236,10 +1335,16 @@ function render(){
   document.body.classList.toggle('hide',!!S.settings.hide);
   document.body.classList.toggle('simple',!!S.settings.simple);
   const scr={home:screenHome,tx:screenTx,analysis:screenAnalysis,profile:screenProfile,accounts:screenAccounts,debts:screenDebts,plans:screenPlans,inv:screenInv}[ui.tab]();
-  $('#screen').innerHTML=scr;
+  const sc0=$('#screen'),prevHTML=sc0.innerHTML,prevY=window.scrollY,sameTab=ui.lastTab===ui.tab;
+  const flip={};
+  if(sameTab&&!document.body.classList.contains('quiet')) sc0.querySelectorAll('[data-id]').forEach(el=>{flip[el.dataset.id]=el.getBoundingClientRect().top;});
+  sc0.innerHTML=scr;
+  placeSegs();
+  if(sameTab&&Object.keys(flip).length) flipList(flip);
   countUp();
   if(ui.tab==='inv'&&ui.live&&!ui.liveT) ui.liveT=setInterval(liveTick,1000);
-  if(ui.lastTab!==ui.tab){ui.lastTab=ui.tab;const sc=$('#screen'),d=ui.dir;ui.dir=null;sc.classList.remove('enter','from-l','from-r');void sc.offsetWidth;sc.classList.add('enter');sc.classList.toggle('from-l',d==='l');sc.classList.toggle('from-r',d==='r');}
+  if(window.__skipIn){window.__skipIn=false;ui.lastTab=ui.tab;ui.dir=null;}
+  else if(ui.lastTab!==ui.tab){const pi=TAB_ORDER.indexOf(ui.lastTab),ni=TAB_ORDER.indexOf(ui.tab);const d=ui.dir||(pi>=0&&ni>=0&&ni<pi?'r':'l');ui.lastTab=ui.tab;ui.dir=null;pageIn(d,prevHTML,prevY);}
   const cur={home:'home',tx:'tx',analysis:'analysis'}[ui.tab]||'profile';
   const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span><i class="tl">'+l+'</i></button>';
   if(!ui.navDrag){$('#nav').innerHTML='<div class="nav-in"><i class="nav-ind"></i>'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';placeNav();}
@@ -1353,6 +1458,7 @@ function openForm(cfg){
       const st=body.scrollTop;
       body.innerHTML=(cfg.top||'')+cfg.fields.map(f=>fieldHtml(f,vals)).join('')+'<p class="err" id="ferr" role="alert"></p>';
       body.scrollTop=st;
+      placeSegs();
     };
     draw();
     const err=m=>{$('#ferr',sheet).textContent=m||'';};
@@ -1925,19 +2031,28 @@ document.addEventListener('touchstart',e=>{
   if(e.touches.length!==1||!TAB_ORDER.includes(ui.tab)||document.querySelector('#sheetRoot.open')||e.target.closest('input,textarea,select,.acarousel,.pills,.seg,.chips,.bigwrap,.sheet,#sheetRoot,.nav')){swipe=null;return;}
   const t=e.touches[0];swipe={x:t.clientX,y:t.clientY,t:Date.now()};
 },{passive:true});
-document.addEventListener('touchcancel',()=>{swipe=null;},{passive:true});
-document.addEventListener('touchend',e=>{
+document.addEventListener('touchmove',e=>{
+  if(!swipe||e.touches.length!==1) return;
+  const t=e.touches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y;
+  if(!swipe.drag){
+    if(Math.abs(dx)<10&&Math.abs(dy)<10) return;
+    if(Math.abs(dy)>Math.abs(dx)){swipe=null;return;}
+    const i=TAB_ORDER.indexOf(ui.tab),d=dx<0?'l':'r',j=i+(d==='l'?1:-1);
+    if(i<0||j<0||j>=TAB_ORDER.length){swipe=null;return;}
+    swipe.drag=true;swipe.j=j;swipe.d=d;swipe.pdx=dx;swipe.pt=Date.now();swipe.vdx=0;swipe.vt=1;
+    beginDrag(j,d);
+  }
+  const now=Date.now();swipe.vdx=dx-swipe.pdx;swipe.vt=Math.max(1,now-swipe.pt);swipe.pdx=dx;swipe.pt=now;
+  moveDrag(dx);
+},{passive:true});
+document.addEventListener('touchend',()=>{
   if(!swipe) return;
   const s0=swipe;swipe=null;
-  const t=e.changedTouches[0],dx=t.clientX-s0.x,dy=t.clientY-s0.y,dt=Date.now()-s0.t;
-  if(dt>700||Math.abs(dx)<70||Math.abs(dx)<1.6*Math.abs(dy)) return;
-  const i=TAB_ORDER.indexOf(ui.tab),j=i+(dx<0?1:-1);
-  if(i<0||j<0||j>=TAB_ORDER.length) return;
-  ui.tab=TAB_ORDER[j];
-  if(ui.tab==='tx') ui.month=ui.month||today().slice(0,7);
-  ui.dir=dx<0?'l':'r';
-  render();window.scrollTo(0,0);
-  if(window.scrollX) window.scrollTo(0,0);
+  if(s0.drag) endDrag(s0.pdx,s0.vdx/s0.vt);
+},{passive:true});
+document.addEventListener('touchcancel',()=>{
+  const s0=swipe;swipe=null;
+  if(s0&&s0.drag) endDrag(s0.pdx,0);
 },{passive:true});
 // Barra inferior tipo iOS: se presiona una pestaña, la marca se desliza con el dedo y la página cambia al cruzar cada pestaña.
 let navD=null;
@@ -1982,6 +2097,28 @@ navEl.addEventListener('touchend',e=>{
 navEl.addEventListener('touchcancel',()=>{
   const d=navD;navD=null;
   if(d&&d.drag){ui.navDrag=false;render();} else placeNav();
+},{passive:true});
+
+// Hojas: se arrastran hacia abajo para cerrar; si se sueltan poco abajo, vuelven con resorte.
+let sd=null;
+document.addEventListener('touchstart',e=>{
+  if(!e.target.closest('#sheetRoot .sheet')||e.touches.length!==1||e.target.closest('input,textarea,select,.seg,.chips,.pills,.dd-list')) return;
+  const sb=e.target.closest('.sheet-b');if(sb&&sb.scrollTop>0) return;
+  sd={sh:e.target.closest('.sheet'),y:e.touches[0].clientY,dy:0,started:false,t:Date.now()};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!sd) return;
+  const dy=e.touches[0].clientY-sd.y;
+  if(!sd.started){if(dy<-6){sd=null;return;}if(dy<8) return;sd.started=true;sd.sh.style.transition='none';}
+  if(e.cancelable) e.preventDefault();
+  sd.dy=dy;sd.sh.style.transform='translate3d(0,'+Math.max(0,dy)+'px,0)';
+},{passive:false});
+document.addEventListener('touchend',()=>{
+  const d=sd;sd=null;if(!d||!d.started) return;
+  d.sh.style.transition='';
+  const v=d.dy/Math.max(1,Date.now()-d.t);
+  d.sh.style.transform='';
+  if(d.dy>110||v>0.7) closeSheet();
 },{passive:true});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;const l=$('#txList');if(l) l.innerHTML=txListHtml();}
