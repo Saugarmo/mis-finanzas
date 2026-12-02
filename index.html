@@ -1052,7 +1052,7 @@ function payRowsHtml(ym){
   const es=Object.entries(m).sort((a,b)=>b[1].v-a[1].v);
   if(!es.length) return '<div><span style="color:#B5BDB2">Sin gastos en este mes.</span></div>';
   const cols=['var(--c1)','var(--c2)','var(--c3)'];
-  return es.map((e,i)=>{const p=tot?Math.round(e[1].v/tot*100):0;return '<div class="pr"><div class="pt"><span>'+esc(PAY_L[e[0]]||'Sin especificar')+'</span><em>'+M(e[1].v,'agg')+'</em></div><div class="pbar" style="height:8px;margin:8px 0 6px"><span style="display:block;height:8px;border-radius:99px;width:'+p+'%;background:'+cols[i%3]+'"></span></div><small>'+e[1].n+(e[1].n===1?' movimiento':' movimientos')+' · '+p+' %</small></div>';}).join('');
+  return es.map((e,i)=>{const p=tot?Math.round(e[1].v/tot*100):0;return '<div class="pr"><div class="pt"><span>'+esc(PAY_L[e[0]]||'Sin especificar')+'</span><em>'+M(e[1].v,'agg')+'</em></div><div class="pbar" style="height:12px;padding:2px;margin:8px 0 6px"><span style="display:block;height:8px;border-radius:99px;min-width:8px;max-width:100%;width:'+p+'%;background:'+cols[i%3]+'"></span></div><small>'+e[1].n+(e[1].n===1?' movimiento':' movimientos')+' · '+p+' %</small></div>';}).join('');
 }
 function screenAnalysis(){
   const f=ui.af,cur=today().slice(0,7),ym=addMonth(cur,-ui.ao),prev=addMonth(ym,-1);
