@@ -455,8 +455,8 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .seg .segind.still{transition:none}
 .seg button{position:relative;z-index:1}
 .seg button.on{background:none}
-.pglayer{position:fixed;inset:0;overflow:hidden;background:var(--bg);z-index:19;pointer-events:none}
-.pg-in{position:absolute;left:0;right:0;top:0;will-change:transform}
+.pglayer{position:fixed;inset:0;overflow:hidden;background:transparent;z-index:19;pointer-events:none}
+.pg-in{position:absolute;left:0;right:0;top:0;min-height:100%;background:var(--bg);will-change:transform}
 .pg-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #toast{transform:translate(-50%,16px) scale(.92);filter:blur(6px);transition:opacity .35s cubic-bezier(0.22,1,0.36,1),transform .5s cubic-bezier(0.32,0.72,0,1),filter .35s cubic-bezier(0.22,1,0.36,1)}
 #toast.show{transform:translate(-50%,0) scale(1);filter:none}
@@ -1260,11 +1260,10 @@ function pageIn(d,prevHTML,prevY){
   clearGhosts();
   if(!prevHTML||!d) return;
   const g=makeGhost(prevHTML,prevY),gi=g.firstChild,dim=g.lastChild,to=d==='l'?-0.28:0.28;
-  gi.animate([{transform:'translate3d(0,'+(-prevY)+'px,0)'},{transform:'translate3d('+(to*W)+'px,'+(-prevY)+'px,0)'}],{duration:480,easing:EASE_PAGE,fill:'forwards'});
-  dim.animate([{opacity:0},{opacity:.15}],{duration:480,easing:EASE_PAGE,fill:'forwards'});
-  setTimeout(()=>g.remove(),520);
-  sc.classList.remove('enter','from-l','from-r');void sc.offsetWidth;sc.classList.add('enter');
-  sc.animate([{transform:'translate3d('+(d==='l'?W:-W)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:480,easing:EASE_PAGE});
+  gi.animate([{transform:'translate3d(0,'+(-prevY)+'px,0)'},{transform:'translate3d('+(to*W)+'px,'+(-prevY)+'px,0)'}],{duration:340,easing:EASE_PAGE,fill:'forwards'});
+  dim.animate([{opacity:0},{opacity:.15}],{duration:340,easing:EASE_PAGE,fill:'forwards'});
+  setTimeout(()=>g.remove(),380);
+  sc.animate([{transform:'translate3d('+(d==='l'?W:-W)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:340,easing:EASE_PAGE});
 }
 // Arrastre con el dedo: la página actual y la siguiente se mueven juntas.
 let dragG=null;
