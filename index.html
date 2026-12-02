@@ -1015,7 +1015,7 @@ function screenInv(){
 function top(title){
   const h=!!hiddenNow();
   const sub=['debts','plans','accounts','inv'].includes(ui.tab);
-  return '<header class="hdr">'+(sub?'<button class="dcard ib" data-act="back" aria-label="Volver">'+ic('chevl',20)+'</button>':'<span class="ib" aria-hidden="true"></span>')+'<div class="ht">'+esc(title)+'</div><div style="display:flex;gap:8px">'+(title==='Perfil'?'<span class="ib" aria-hidden="true"></span>':'<button class="dcard ib" data-act="'+(ui.tab==='profile'?'toggle-hide-all':'toggle-hide')+'" aria-label="'+(h?'Mostrar totales':'Ocultar totales')+'" aria-pressed="'+h+'">'+ic(h?'eyeoff':'eye',20)+'</button>')+'</div></header>';
+  return '<header class="hdr">'+(sub?'<button class="dcard ib" data-act="back" aria-label="Volver">'+ic('chevl',20)+'</button>':'<span class="ib" aria-hidden="true"></span>')+'<div class="ht">'+esc(title)+'</div><div style="display:flex;gap:8px">'+(title==='Perfil'||ui.tab==='tx'||ui.tab==='analysis'?'<span class="ib" aria-hidden="true"></span>':'<button class="dcard ib" data-act="'+(ui.tab==='profile'?'toggle-hide-all':'toggle-hide')+'" aria-label="'+(h?'Mostrar totales':'Ocultar totales')+'" aria-pressed="'+h+'">'+ic(h?'eyeoff':'eye',20)+'</button>')+'</div></header>';
 }
 const sec=(title,right)=>'<div class="sec"><h2>'+esc(title)+'</h2>'+(right||'')+'</div>';
 const linkBtn=(label,act,id)=>'<button class="link" data-act="'+act+'"'+(id?' data-id="'+id+'"':'')+'>'+esc(label)+'</button>';
