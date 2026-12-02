@@ -321,6 +321,11 @@ html[data-theme="light"] .scrim{background:rgba(10,10,10,.35)}
 .refl .fq{margin:0;font:500 15px/1.45 var(--fd)}
 .refl .fa{display:block;margin-top:6px;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){.refl .sl{transition:none}}
+/* Modo simple: solo iconos en la barra, acciones rápidas y saludo */
+body.simple .tab .tl{display:none}
+body.simple .qk .ql{display:none}
+body.simple .sal{display:none}
+body.simple .qk{justify-content:space-around}
 .ins{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px 16px;border-radius:24px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted)}
 .ins b{color:var(--ink);font-weight:600}
 .ins svg{flex:none;color:var(--focus)}
@@ -930,7 +935,7 @@ function screenHome(){
   const st=monthStats(today().slice(0,7));
   h+='<div class="hero2"><div class="h2t"><span>Saldo total</span><span>Cuenta principal</span></div><div class="h2n"><span class="amt agg" data-count="'+sumAcc()+'" data-sz="22">'+fmtBig(sumAcc(),22)+'</span>'+varBadge()+'</div>'+
     '<div class="h2p"><div class="p1"><div class="pl">Ingresos</div><div class="pv" style="color:#B8F2A0">'+(S.settings.hide?'':'+')+M(st.i,'agg')+'</div></div><div class="p2"><div class="pl">Gastos</div><div class="pv">'+(S.settings.hide?'':'-')+M(st.g,'agg')+'</div></div></div></div>';
-  const qb=(act,icn,col,fs,label)=>'<button data-act="'+act+'"><span class="dcard qi" style="color:'+col+'">'+ic(icn,24)+'</span>'+label+'</button>';
+  const qb=(act,icn,col,fs,label)=>'<button data-act="'+act+'"><span class="dcard qi" style="color:'+col+'">'+ic(icn,24)+'</span><i class="ql">'+label+'</i></button>';
   h+='<div class="qk">'+qb('add-income','plus','var(--c3)',24,'Ingreso')+qb('add-expense','minus','var(--c1)',24,'Gasto')+qb('transfer','swap','var(--c2)',24,'Transferir')+qb('go-goals','target','var(--c3)',24,'Metas')+'</div>';
   const g0=S.goals.find(x=>x.saved<x.target)||S.goals[0];
   if(g0){const gp=g0.target>0?Math.min(100,g0.saved/g0.target*100):0;
@@ -1041,6 +1046,7 @@ function screenProfile(){
       pr('trend','Inversiones',S.accounts.filter(a=>a.type==='inversion').length,'go-inv')+
       pr(S.settings.hide?'eyeoff':'eye','Ocultar montos',S.settings.hide?'Sí':'No','toggle-hide')+
       pr(S.settings.theme==='light'?'moon':'sun','Fondo',S.settings.theme==='light'?'Blanco':'Oscuro','toggle-theme')+
+      pr('spark','Modo simple',S.settings.simple?'Sí':'No','toggle-simple')+
       pr('sliders','Ajustes y copia de seguridad','','settings')+
     '</div>';
 }
@@ -1199,13 +1205,14 @@ function render(){
   if(ui.liveT&&!(ui.tab==='inv'&&ui.live)){clearInterval(ui.liveT);ui.liveT=null;}
   applyTheme();
   document.body.classList.toggle('hide',!!S.settings.hide);
+  document.body.classList.toggle('simple',!!S.settings.simple);
   const scr={home:screenHome,tx:screenTx,analysis:screenAnalysis,profile:screenProfile,accounts:screenAccounts,debts:screenDebts,plans:screenPlans,inv:screenInv}[ui.tab]();
   $('#screen').innerHTML=scr;
   countUp();
   if(ui.tab==='inv'&&ui.live&&!ui.liveT) ui.liveT=setInterval(liveTick,1000);
   if(ui.lastTab!==ui.tab){ui.lastTab=ui.tab;const sc=$('#screen'),d=ui.dir;ui.dir=null;sc.classList.remove('enter','from-l','from-r');void sc.offsetWidth;sc.classList.add('enter');sc.classList.toggle('from-l',d==='l');sc.classList.toggle('from-r',d==='r');}
   const cur={home:'home',tx:'tx',analysis:'analysis'}[ui.tab]||'profile';
-  const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span>'+l+'</button>';
+  const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span><i class="tl">'+l+'</i></button>';
   $('#nav').innerHTML='<div class="nav-in">'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';
 }
 
@@ -1829,6 +1836,7 @@ const ACTS={
   'transfer'(){transferForm();},
   'calc-transfer'(){calcTransferSheet();},
   'toggle-theme'(){S.settings.theme=S.settings.theme==='light'?'dark':'light';save();render();},
+  'toggle-simple'(){S.settings.simple=!S.settings.simple;save();render();},
   'set-theme'(id,el){const v=el.getAttribute('data-v')==='light'?'light':'dark';S.settings.theme=v;save();applyTheme();document.querySelectorAll('[data-act="set-theme"]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-v')===v));render();},
   'bell'(){openUpcoming();},
   'back'(){ui.tab=({debts:'profile',plans:'profile',accounts:'profile',inv:'profile'})[ui.tab]||'home';render();window.scrollTo(0,0);},
