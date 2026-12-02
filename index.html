@@ -619,6 +619,7 @@ const IC={
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
   home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  updown:'<path d="M8 20V4"/><path d="M4.5 7.5 8 4l3.5 3.5"/><path d="M16 4v16"/><path d="M12.5 16.5 16 20l3.5-3.5"/>',
   card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>',
   pie:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5h-4.9z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
@@ -1407,7 +1408,7 @@ function render(){
   else if(ui.lastTab!==ui.tab){const pi=TAB_ORDER.indexOf(ui.lastTab),ni=TAB_ORDER.indexOf(ui.tab);const d=ui.dir||(pi>=0&&ni>=0&&ni<pi?'r':'l');ui.lastTab=ui.tab;ui.dir=null;pageIn(d,prevHTML,prevY);}
   const cur={home:'home',tx:'tx',analysis:'analysis'}[ui.tab]||'profile';
   const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span><i class="tl">'+l+'</i></button>';
-  if(!ui.navDrag){const nv=$('#nav');if(nv.querySelector('.nav-in')){['home','tx','analysis','profile'].forEach(id=>{const b=nv.querySelector('[data-go="'+id+'"]');if(!b) return;const on=cur===id;b.classList.toggle('on',on);if(on) b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});placeNav();}else{nv.innerHTML='<div class="nav-in"><i class="nav-ind"></i>'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';placeNav();}}
+  if(!ui.navDrag){const nv=$('#nav');if(nv.querySelector('.nav-in')){['home','tx','analysis','profile'].forEach(id=>{const b=nv.querySelector('[data-go="'+id+'"]');if(!b) return;const on=cur===id;b.classList.toggle('on',on);if(on) b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});placeNav();}else{nv.innerHTML='<div class="nav-in"><i class="nav-ind"></i>'+nt('home','home','Inicio')+nt('tx','updown','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';placeNav();}}
 }
 
 /* ---------- hojas (modales) ---------- */
