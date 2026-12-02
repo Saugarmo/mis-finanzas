@@ -154,7 +154,7 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 .btn.wide{width:100%;flex:none}
 
 /* navegación inferior */
-.ico{color:var(--c,#B5BDB2)}
+.ico{color:var(--c,var(--icon-default,#B5BDB2))}
 .ico svg,.qi svg{display:block}
 .chip{display:inline-flex;align-items:center;gap:8px}
 .card-top .n{display:flex;align-items:center;gap:8px}
@@ -265,7 +265,7 @@ button:active{transform:scale(.96);opacity:.85}
   .dcard.ri:hover,.gcard:hover,.card:hover{transform:none}
 }
 /* tema claro (fondo blanco) */
-html[data-theme="light"]{color-scheme:light;--pico:#5E6B00;--bg:#FFFFFF;--surface:#F4F5F1;--ink:#0A0A0A;--muted:#5E665B;--line:rgba(0,0,0,.08);--soft:#ECEEE8;--inc:#0E7A4E;--exp:#C2185B;--warn:#8A6A00;--focus:#0E5B40;--c1:#C2185B;--c2:#0E7A4E;--c3:#6E7500;--dash:#C9CCC4}
+html[data-theme="light"]{color-scheme:light;--pico:#5E6B00;--icon-default:#3F4A3A;--bg:#FFFFFF;--surface:#F4F5F1;--ink:#0A0A0A;--muted:#5E665B;--line:rgba(0,0,0,.08);--soft:#ECEEE8;--inc:#0E7A4E;--exp:#C2185B;--warn:#8A6A00;--focus:#0E5B40;--c1:#C2185B;--c2:#0E7A4E;--c3:#6E7500;--dash:#C9CCC4}
 html[data-theme="light"] .dcard{background:#F4F5F1;border-color:rgba(0,0,0,.06);color:#0A0A0A}
 html[data-theme="light"] .sal,html[data-theme="light"] .al,html[data-theme="light"] .chartm,html[data-theme="light"] .hh button,html[data-theme="light"] .ri .tx small{color:#5E665B}
 html[data-theme="light"] .qk button{color:#0A0A0A}
@@ -678,16 +678,14 @@ function brandLogo(src,o={}){
   }
   return '<span class="'+cls+'"><img src="'+src+'" alt="'+alt+'" draggable="false"></span>';
 }
-// Logos de marca: en modo claro, color original sobre casilla blanca; en modo oscuro, una sola tinta del color de la categoría.
+// Logos de marca: siempre una sola tinta (adaptativa) del color de la categoría, en modo claro y oscuro.
 function logoOf(kind,key){const o=(kind==='bank'?BANK_LOGO:PLAT_LOGO)[key];if(!o) return null;const a=(kind==='bank'?BANK_LOGO_A:PLAT_LOGO_A)[key];return {orig:o,adapt:a||o};}
 function logoIcon(kind,key,c,alt){
   const L=logoOf(kind,key);if(!L) return '';
-  if(S.settings.theme==='light') return '<span class="ico bk">'+brandLogo(L.orig,{alt})+'</span>';
   return '<span class="ico"'+(c?' style="--c:'+c+'"':'')+'>'+brandLogo(L.adapt,{variant:'adaptive',tone:'auto',alt})+'</span>';
 }
 function logoPick(kind,key,alt){
   const L=logoOf(kind,key);if(!L) return '<i class="pla"></i>';
-  if(S.settings.theme==='light') return '<img class="pl" src="'+L.orig+'" alt="">';
   return '<i class="pla">'+brandLogo(L.adapt,{variant:'adaptive',tone:'auto',alt:alt||''})+'</i>';
 }
 function bankIco(x,t){
