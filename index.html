@@ -167,6 +167,8 @@ body.hide .agg{user-select:none}
 .hdr .ht{font:700 18px var(--fd)}
 .hero2{margin-top:20px;background:#EEF54B;color:#0A0A0A;border-radius:32px;padding:22px}
 .h2t{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.h2eye{width:36px;height:36px;margin:-6px -6px -6px 0;border:0;border-radius:50%;background:rgba(10,10,10,.08);color:#0A0A0A;display:grid;place-items:center;cursor:pointer;padding:0}
+.h2eye svg{width:18px;height:18px}
 .h2n{font:700 42px var(--fd);margin-top:8px;letter-spacing:-.5px;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .h2p{display:flex;gap:10px;margin-top:18px}
 .h2p>div{flex:1;border-radius:20px;padding:12px 14px;min-width:0}
@@ -925,7 +927,7 @@ function screenHome(){
   const hr=new Date().getHours();
   const saludo=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches';
   const soon=upcoming().some(u=>u.days<=3);
-  let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
+  let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
   h+='<div class="vchip"><span>Actualizado a las '+hhmm(LOADED_AT)+'</span><button type="button" data-act="refresh-app" aria-label="Buscar actualización">'+ic('refresh',16)+'</button></div>';
   h+=reflexionHtml();
   if(!S.accounts.length&&!S.tx.length&&!S.debts.length&&!S.recv.length){
@@ -933,7 +935,7 @@ function screenHome(){
       '<button class="btn primary" data-act="add-account">Agregar mi primera cuenta</button><button class="btn ghost" data-act="demo">Probar con datos de ejemplo</button></section>';
   }
   const st=monthStats(today().slice(0,7));
-  h+='<div class="hero2"><div class="h2t"><span>Saldo total</span><span>Cuenta principal</span></div><div class="h2n"><span class="amt agg" data-count="'+sumAcc()+'" data-sz="22">'+fmtBig(sumAcc(),22)+'</span>'+varBadge()+'</div>'+
+  h+='<div class="hero2"><div class="h2t"><span>Saldo total</span><button class="h2eye" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',18)+'</button></div><div class="h2n"><span class="amt agg" data-count="'+sumAcc()+'" data-sz="22">'+fmtBig(sumAcc(),22)+'</span>'+varBadge()+'</div>'+
     '<div class="h2p"><div class="p1"><div class="pl">Ingresos</div><div class="pv" style="color:#B8F2A0">'+(S.settings.hide?'':'+')+M(st.i,'agg')+'</div></div><div class="p2"><div class="pl">Gastos</div><div class="pv">'+(S.settings.hide?'':'-')+M(st.g,'agg')+'</div></div></div></div>';
   const qb=(act,icn,col,fs,label)=>'<button data-act="'+act+'"><span class="dcard qi" style="color:'+col+'">'+ic(icn,24)+'</span><i class="ql">'+label+'</i></button>';
   h+='<div class="qk">'+qb('add-income','plus','var(--c3)',24,'Ingreso')+qb('add-expense','minus','var(--c1)',24,'Gasto')+qb('transfer','swap','var(--c2)',24,'Transferir')+qb('go-goals','target','var(--c3)',24,'Metas')+'</div>';
