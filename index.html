@@ -1165,8 +1165,7 @@ function screenProfile(){
       pr('bank','Mis cuentas',S.accounts.length,'go-accounts')+
       pr('swap','Calculadora de transferencia','','calc-transfer')+
       pr('receipt','Deudas',M(sumDebt(),'agg'),'go-debts')+
-      pr('pie','Presupuesto','','go-budget')+
-      pr('target','Metas',S.goals.length,'go-goals')+
+      pr('target','Planes','','go-plans')+
       pr('trend','Inversiones',S.accounts.filter(a=>a.type==='inversion').length,'go-inv')+
       pr('sliders','Ajustes y copia de seguridad','','settings')+
     '</div>';
@@ -2230,6 +2229,7 @@ const ACTS={
   'go-accounts'(){ui.tab='accounts';render();window.scrollTo(0,0);},
   'go-recv'(){ui.tab='debts';ui.dtab='recv';render();window.scrollTo(0,0);},
   'go-budget'(){ui.tab='plans';ui.ptab='budget';render();window.scrollTo(0,0);},
+  'go-plans'(){ui.tab='plans';ui.ptab=ui.ptab||'budget';render();window.scrollTo(0,0);},
   'add-expense'(){txForm(null,'gasto');},
   'go-debts'(){ui.tab='debts';ui.dtab='owe';render();window.scrollTo(0,0);},
   'go-goals'(){ui.tab='plans';ui.ptab='goals';render();window.scrollTo(0,0);},
