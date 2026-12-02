@@ -1936,7 +1936,7 @@ function openProfile(d){
   const ini=esc(((v.name||'').trim()||'A').charAt(0).toUpperCase());
   showSheet('<div class="sheet-h"><h2>Mi perfil</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
     '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="pav" style="width:96px;height:96px;font-size:36px">'+(photo?'<img src="'+photo+'" alt="">':ini)+'</div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><label class="btn ghost" style="cursor:pointer;display:inline-block">Cambiar foto<input id="pFile" type="file" accept="image/*" hidden></label>'+(photo?'<button class="btn ghost" data-act="remove-photo">Quitar foto</button>':'')+'</div></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%"><label class="btn ghost" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:auto;height:44px;margin:0;padding:0 18px;flex:none">Cambiar foto<input id="pFile" type="file" accept="image/*" hidden></label>'+(photo?'<button class="btn ghost" data-act="remove-photo" style="width:auto;height:44px;margin:0;padding:0 18px;flex:none">Quitar foto</button>':'')+'</div></div>'+
     '<label class="fld"><span>Nombre</span><input id="pName" type="text" maxlength="30" value="'+esc(v.name||'')+'" placeholder="Para saludarte en el inicio"></label>'+
     '<label class="fld"><span>Correo</span><input id="pMail" type="email" maxlength="80" value="'+esc(v.email||'')+'" placeholder="tu@correo.com"></label>'+
     '<label class="fld"><span>Teléfono</span><input id="pPhone" type="tel" maxlength="20" value="'+esc(v.phone||'')+'" placeholder="+593 ..."></label>'+
