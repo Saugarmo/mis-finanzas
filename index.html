@@ -1023,7 +1023,7 @@ function screenHome(){
   const hr=new Date().getHours();
   const saludo=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches';
   const soon=upcoming().some(u=>u.days<=3);
-  let h='<div class="hrow"><div><div class="sal">'+saludo+'</div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
+  let h='<div class="hrow"><div><div class="nm">Hola, '+esc(name)+'</div></div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-theme" aria-label="'+(S.settings.theme==='light'?'Cambiar a fondo oscuro':'Cambiar a fondo blanco')+'">'+ic(S.settings.theme==='light'?'moon':'sun',20)+'</button><button class="dcard ib" data-act="bell" aria-label="Notificaciones">'+ic('bell',20)+''+(soon?'<i class="badge"></i>':'')+'</button></div></div>'+banners();
   h+='<div class="vchip"><span>Actualizado a las '+hhmm(LOADED_AT)+'</span><button type="button" data-act="refresh-app" aria-label="Buscar actualización">'+ic('refresh',16)+'</button></div>';
   h+=reflexionHtml();
   if(!S.accounts.length&&!S.tx.length&&!S.debts.length&&!S.recv.length){
