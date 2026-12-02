@@ -231,7 +231,8 @@ html[data-theme="light"] .goalcard .gh i{color:var(--focus)}
 .hl div{display:flex;align-items:center;justify-content:space-between;padding:10px 4px}
 .hl span{font-size:15px}.hl em{font-style:normal;font-weight:700}
 .pcard{display:flex;align-items:center;gap:14px;border-radius:28px;padding:18px}
-.pav{width:56px;height:56px;border-radius:999px;background:#E1FF0F;color:#08080A;display:grid;place-items:center;font:700 24px var(--fd);flex:none}
+.pav{width:56px;height:56px;border-radius:999px;background:#E1FF0F;color:#08080A;display:grid;place-items:center;font:700 24px var(--fd);flex:none;overflow:hidden}
+.pav img{width:100%;height:100%;object-fit:cover;display:block}
 .pr{margin-top:14px}
 .qirow{display:flex;justify-content:center;gap:14px;margin:6px 0 18px}
 .qi{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -1129,7 +1130,7 @@ function screenProfile(){
     qi(S.settings.theme==='light'?'moon':'sun','toggle-theme',false,'Fondo: '+(S.settings.theme==='light'?'blanco':'oscuro'))+
     qi('spark','toggle-simple',S.settings.simple,'Modo simple')+'</div>';
   return top('Perfil')+qrow+
-    '<div class="dcard pcard"><div class="pav">'+esc(name.charAt(0).toUpperCase())+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></div>'+
+    '<button class="dcard pcard" data-act="edit-profile" aria-label="Editar perfil" style="width:100%;text-align:left;border:0;color:inherit;font:inherit"><div class="pav">'+(S.settings.photo?'<img src="'+S.settings.photo+'" alt="">':esc(name.charAt(0).toUpperCase()))+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></button>'+
     '<div class="list pr">'+
       pr('bank','Mis cuentas',S.accounts.length,'go-accounts')+
       pr('swap','Calculadora de transferencia','','calc-transfer')+
@@ -1918,6 +1919,52 @@ function contribForm(g){
 }
 
 /* ---------- ajustes y respaldo ---------- */
+/* perfil: nombre, correo, teléfono y foto */
+let PROF_PHOTO=undefined;
+function readProfDraft(){
+  const g=id=>{const e=document.getElementById(id);return e?e.value:undefined;};
+  return {name:g('pName'),email:g('pMail'),phone:g('pPhone')};
+}
+function openProfile(d){
+  const p=S.settings,v=d||{name:p.name||'',email:p.email||'',phone:p.phone||''};
+  const photo=PROF_PHOTO!==undefined?PROF_PHOTO:(p.photo||null);
+  const ini=esc(((v.name||'').trim()||'A').charAt(0).toUpperCase());
+  showSheet('<div class="sheet-h"><h2>Mi perfil</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
+    '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="pav" style="width:96px;height:96px;font-size:36px">'+(photo?'<img src="'+photo+'" alt="">':ini)+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><label class="btn ghost" style="cursor:pointer;display:inline-block">Cambiar foto<input id="pFile" type="file" accept="image/*" hidden></label>'+(photo?'<button class="btn ghost" data-act="remove-photo">Quitar foto</button>':'')+'</div></div>'+
+    '<label class="fld"><span>Nombre</span><input id="pName" type="text" maxlength="30" value="'+esc(v.name||'')+'" placeholder="Para saludarte en el inicio"></label>'+
+    '<label class="fld"><span>Correo</span><input id="pMail" type="email" maxlength="80" value="'+esc(v.email||'')+'" placeholder="tu@correo.com"></label>'+
+    '<label class="fld"><span>Teléfono</span><input id="pPhone" type="tel" maxlength="20" value="'+esc(v.phone||'')+'" placeholder="+593 ..."></label>'+
+    '<button class="btn primary" data-act="save-profile">Guardar</button></div></div>');
+}
+function saveProfile(){
+  const d=readProfDraft(),p=S.settings;
+  p.name=(d.name||'').trim();
+  p.email=(d.email||'').trim();
+  p.phone=(d.phone||'').trim();
+  if(PROF_PHOTO===null) delete p.photo;
+  else if(PROF_PHOTO) p.photo=PROF_PHOTO;
+  PROF_PHOTO=undefined;
+  save();closeSheet();render();
+}
+document.addEventListener('change',e=>{
+  if(e.target.id!=='pFile') return;
+  const f=e.target.files&&e.target.files[0];
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const c=document.createElement('canvas');c.width=c.height=256;
+      const s=Math.min(im.width,im.height);
+      c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);
+      PROF_PHOTO=c.toDataURL('image/jpeg',0.85);
+      openProfile(readProfDraft());
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
 function openSettings(){
   const cur=S.settings.currency;
   const curs=[['USD','Dólar (USD)'],['EUR','Euro (EUR)'],['COP','Peso colombiano (COP)'],['PEN','Sol peruano (PEN)'],['MXN','Peso mexicano (MXN)'],['ARS','Peso argentino (ARS)'],['CLP','Peso chileno (CLP)']];
@@ -2078,6 +2125,9 @@ const ACTS={
   'toggle-hide'(){S.settings.hideTabs=S.settings.hideTabs||{};S.settings.hideTabs[ui.tab]=!S.settings.hideTabs[ui.tab];save();quietRender();},
   'toggle-hide-all'(){S.settings.hide=!S.settings.hide;save();quietRender();},
   'settings'(){openSettings();},
+  'edit-profile'(){PROF_PHOTO=undefined;openProfile();},
+  'remove-photo'(){PROF_PHOTO=null;openProfile(readProfDraft());},
+  'save-profile'(){saveProfile();},
   'add-account'(){accountForm();},
   'edit-account'(id){const a=S.accounts.find(x=>x.id===id);if(a) accountForm(a);},
   'demo'(){confirmOrRun(()=>{S=demoData();ui.tab='home';commit('Datos de ejemplo cargados');});},
