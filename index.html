@@ -1122,7 +1122,6 @@ function screenProfile(){
       pr('bank','Mis cuentas',S.accounts.length,'go-accounts')+
       pr('swap','Calculadora de transferencia','','calc-transfer')+
       pr('card','Deudas',M(sumDebt(),'agg'),'go-debts')+
-      pr('arrowIn','Me deben',M(sumRecv(),'agg'),'go-recv')+
       pr('pie','Presupuesto','','go-budget')+
       pr('target','Metas',S.goals.length,'go-goals')+
       pr('trend','Inversiones',S.accounts.filter(a=>a.type==='inversion').length,'go-inv')+
