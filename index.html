@@ -580,14 +580,14 @@ const HIDDEN_TXT='******';
 const maskNum=t=>String(t).replace(/\d/g,'*');
 function fmtBig(n,small){
   const c=Math.round(Math.abs(n)*100),ent=Math.floor(c/100),dec=c%100;
-  if(S.settings.hide) return (n<0&&c>0?'-':'')+curSym()+maskNum(grp(ent))+'<span style="font-size:'+small+'px">,'+maskNum(pad(dec))+'</span>';
+  if(hiddenNow()) return (n<0&&c>0?'-':'')+curSym()+maskNum(grp(ent))+'<span style="font-size:'+small+'px">,'+maskNum(pad(dec))+'</span>';
   return (n<0&&c>0?'-':'')+curSym()+grp(ent)+'<span style="font-size:'+small+'px">,'+pad(dec)+'</span>';
 }
 function curSym(){
   const cur=S.settings.currency;
   try{return new Intl.NumberFormat(LOC[cur]||'es',{style:'currency',currency:cur,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value;}catch(e){return '$';}
 }
-const M=(n,cls)=>'<span class="amt'+(cls?' '+cls:'')+'">'+(S.settings.hide&&cls&&cls.indexOf('agg')>=0?esc(maskNum(fmt(n))):esc(fmt(n)))+'</span>';
+const M=(n,cls)=>'<span class="amt'+(cls?' '+cls:'')+'">'+(hiddenNow()&&cls&&cls.indexOf('agg')>=0?esc(maskNum(fmt(n))):esc(fmt(n)))+'</span>';
 
 /* ---------- catálogos ---------- */
 const IC={
@@ -737,7 +737,9 @@ function payoff(d){
 const monthsText=n=>{const y=Math.floor(n/12),m=n%12;return (y?pl(y,'año','años'):'')+(y&&m?' y ':'')+(m||!y?pl(m,'mes','meses'):'');};
 
 /* ---------- bloques nuevos (inspirados en referencias) ---------- */
-const H_=v=>S.settings.hide?maskNum(v):v;
+// Ocultar: el interruptor de Perfil oculta todo; el ojo de cada pestaña oculta solo esa pestaña.
+function hiddenNow(){return !!S.settings.hide||!!(S.settings.hideTabs&&S.settings.hideTabs[ui.tab]);}
+const H_=v=>hiddenNow()?maskNum(v):v;
 const pctOf=(a,b)=>b>0?Math.round(a/b*100)+'%':'—';
 const VERSOS=[
   ['Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia.','Proverbios 3:5'],
@@ -970,7 +972,7 @@ function screenInv(){
 
 /* ---------- pantallas ---------- */
 function top(title){
-  const h=!!S.settings.hide;
+  const h=!!hiddenNow();
   return '<header class="hdr"><button class="dcard ib" data-act="back" aria-label="Volver">'+ic('chevl',20)+'</button><div class="ht">'+esc(title)+'</div><div style="display:flex;gap:8px"><button class="dcard ib" data-act="toggle-hide" aria-label="'+(h?'Mostrar totales':'Ocultar totales')+'" aria-pressed="'+h+'">'+ic(h?'eyeoff':'eye',20)+'</button><button class="dcard ib" data-act="settings" aria-label="Más opciones">'+ic('dots',20)+'</button></div></header>';
 }
 const sec=(title,right)=>'<div class="sec"><h2>'+esc(title)+'</h2>'+(right||'')+'</div>';
@@ -1005,8 +1007,8 @@ function screenHome(){
       '<button class="btn primary" data-act="add-account">Agregar mi primera cuenta</button><button class="btn ghost" data-act="demo">Probar con datos de ejemplo</button></section>';
   }
   const st=monthStats(today().slice(0,7));
-  h+='<div class="hero2"><div class="h2t"><span>Saldo total</span><button class="h2eye" data-act="toggle-hide" aria-label="'+(S.settings.hide?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!S.settings.hide+'">'+ic(S.settings.hide?'eyeoff':'eye',18)+'</button></div><div class="h2n"><span class="amt agg" data-count="'+sumAcc()+'" data-sz="22">'+fmtBig(sumAcc(),22)+'</span>'+varBadge()+'</div>'+
-    '<div class="h2p"><div class="p1"><div class="pl">Ingresos</div><div class="pv" style="color:#B8F2A0">'+(S.settings.hide?'':'+')+M(st.i,'agg')+'</div></div><div class="p2"><div class="pl">Gastos</div><div class="pv">'+(S.settings.hide?'':'-')+M(st.g,'agg')+'</div></div></div></div>';
+  h+='<div class="hero2"><div class="h2t"><span>Saldo total</span><button class="h2eye" data-act="toggle-hide" aria-label="'+(hiddenNow()?'Mostrar montos':'Ocultar montos')+'" aria-pressed="'+!!hiddenNow()+'">'+ic(hiddenNow()?'eyeoff':'eye',18)+'</button></div><div class="h2n"><span class="amt agg" data-count="'+sumAcc()+'" data-sz="22">'+fmtBig(sumAcc(),22)+'</span>'+varBadge()+'</div>'+
+    '<div class="h2p"><div class="p1"><div class="pl">Ingresos</div><div class="pv" style="color:#B8F2A0">'+(hiddenNow()?'':'+')+M(st.i,'agg')+'</div></div><div class="p2"><div class="pl">Gastos</div><div class="pv">'+(hiddenNow()?'':'-')+M(st.g,'agg')+'</div></div></div></div>';
   const qb=(act,icn,col,fs,label)=>'<button data-act="'+act+'"><span class="dcard qi" style="color:'+col+'">'+ic(icn,24)+'</span><i class="ql">'+label+'</i></button>';
   h+='<div class="qk">'+qb('add-income','plus','var(--c3)',24,'Ingreso')+qb('add-expense','minus','var(--c1)',24,'Gasto')+qb('transfer','swap','var(--c2)',24,'Transferir')+qb('go-goals','target','var(--c3)',24,'Metas')+'</div>';
   const g0=S.goals.find(x=>x.saved<x.target)||S.goals[0];
@@ -1057,7 +1059,7 @@ function screenAnalysis(){
   if(f==='all'||f==='i') series.push({c:'var(--c3)',v:data.map(d=>d.i)});
   if(f==='all'||f==='g') series.push({c:'var(--c1)',v:data.map(d=>d.g)});
   if(f==='s') series.push({c:'var(--c2)',v:data.map(d=>Math.max(0,round2(d.i-d.g)))});
-  if(S.settings.hide) series.forEach(s2=>{s2.v=s2.v.map(()=>0.5);});
+  if(hiddenNow()) series.forEach(s2=>{s2.v=s2.v.map(()=>0.5);});
   const mx=Math.max.apply(null,[1].concat(series.reduce((a,s2)=>a.concat(s2.v),[])));
   const X=i=>10+i*64,Y=v=>125-v/mx*95;
   let svg='<svg viewBox="0 0 340 150" width="100%" height="150" aria-label="Gráfico de ingresos y gastos" role="img">';
@@ -1116,7 +1118,7 @@ function screenProfile(){
       pr('pie','Presupuesto','','go-budget')+
       pr('target','Metas',S.goals.length,'go-goals')+
       pr('trend','Inversiones',S.accounts.filter(a=>a.type==='inversion').length,'go-inv')+
-      pr(S.settings.hide?'eyeoff':'eye','Ocultar montos',S.settings.hide?'Sí':'No','toggle-hide')+
+      pr(S.settings.hide?'eyeoff':'eye','Ocultar montos en todo',S.settings.hide?'Sí':'No','toggle-hide-all')+
       pr(S.settings.theme==='light'?'moon':'sun','Fondo',S.settings.theme==='light'?'Blanco':'Oscuro','toggle-theme')+
       pr('spark','Modo simple',S.settings.simple?'Sí':'No','toggle-simple')+
       pr('sliders','Ajustes y copia de seguridad','','settings')+
@@ -1361,7 +1363,7 @@ function render(){
   if(window.scrollX) window.scrollTo(0,window.scrollY);
   if(ui.liveT&&!(ui.tab==='inv'&&ui.live)){clearInterval(ui.liveT);ui.liveT=null;}
   applyTheme();
-  document.body.classList.toggle('hide',!!S.settings.hide);
+  document.body.classList.toggle('hide',!!hiddenNow());
   document.body.classList.toggle('simple',!!S.settings.simple);
   const scr={home:screenHome,tx:screenTx,analysis:screenAnalysis,profile:screenProfile,accounts:screenAccounts,debts:screenDebts,plans:screenPlans,inv:screenInv}[ui.tab]();
   const sc0=$('#screen'),prevHTML=sc0.innerHTML,prevY=window.scrollY,sameTab=ui.lastTab===ui.tab;
@@ -1412,7 +1414,7 @@ function countUp(){
     const from=ui.cnt[el.getAttribute('data-k')||'main'];
     const key=el.getAttribute('data-k')||'main';
     ui.cnt[key]=to;
-    if(S.settings.hide||from===undefined||from===to){el.innerHTML=fmtBig(to,sz);return;}
+    if(hiddenNow()||from===undefined||from===to){el.innerHTML=fmtBig(to,sz);return;}
     const t0=performance.now(),dur=650;
     const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3),v=from+(to-from)*e;
       el.innerHTML=fmtBig(v,sz);if(k<1) requestAnimationFrame(step);};
@@ -1988,7 +1990,8 @@ const ACTS={
     if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(r=>r?r.update():null).then(go,go);}
     else go();
   },
-  'toggle-hide'(){S.settings.hide=!S.settings.hide;save();quietRender();},
+  'toggle-hide'(){S.settings.hideTabs=S.settings.hideTabs||{};S.settings.hideTabs[ui.tab]=!S.settings.hideTabs[ui.tab];save();quietRender();},
+  'toggle-hide-all'(){S.settings.hide=!S.settings.hide;save();quietRender();},
   'settings'(){openSettings();},
   'add-account'(){accountForm();},
   'edit-account'(id){const a=S.accounts.find(x=>x.id===id);if(a) accountForm(a);},
