@@ -233,6 +233,7 @@ html[data-theme="light"] .goalcard .gh i{color:var(--focus)}
 .pcard{display:flex;align-items:center;gap:14px;border-radius:28px;padding:18px}
 .pav{width:56px;height:56px;border-radius:999px;background:#E1FF0F;color:#08080A;display:grid;place-items:center;font:700 24px var(--fd);flex:none;overflow:hidden}
 .pav img{width:100%;height:100%;object-fit:cover;display:block}
+.pav.ring{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #E1FF0F}
 .pr{margin-top:14px}
 .qirow{display:flex;justify-content:center;gap:14px;margin:6px 0 18px}
 .qi{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -1135,7 +1136,7 @@ function screenProfile(){
     qi(S.settings.theme==='light'?'moon':'sun','toggle-theme',false,'Fondo: '+(S.settings.theme==='light'?'blanco':'oscuro'))+
     qi('layout','toggle-simple',S.settings.simple,'Modo simple')+'</div>';
   return top('Perfil')+qrow+
-    '<button class="dcard pcard" data-act="edit-profile" aria-label="Editar perfil" style="width:100%;text-align:left;border:0;color:inherit;font:inherit"><div class="pav">'+(S.settings.photo?'<img src="'+S.settings.photo+'" alt="">':esc(name.charAt(0).toUpperCase()))+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></button>'+
+    '<button class="dcard pcard" data-act="edit-profile" aria-label="Editar perfil" style="width:100%;text-align:left;border:0;color:inherit;font:inherit"><div class="pav ring">'+(S.settings.photo?'<img src="'+S.settings.photo+'" alt="">':esc(name.charAt(0).toUpperCase()))+'</div><div><div class="nm" style="margin:0;font-size:20px">'+esc(name)+'</div><div style="color:#B5BDB2;font-size:14px">Balance</div></div></button>'+
     '<div class="list pr">'+
       pr('bank','Mis cuentas',S.accounts.length,'go-accounts')+
       pr('swap','Calculadora de transferencia','','calc-transfer')+
@@ -1935,7 +1936,7 @@ function openProfile(d){
   const photo=PROF_PHOTO!==undefined?PROF_PHOTO:(p.photo||null);
   const ini=esc(((v.name||'').trim()||'A').charAt(0).toUpperCase());
   showSheet('<div class="sheet-h"><h2>Mi perfil</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
-    '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="pav" style="width:96px;height:96px;font-size:36px">'+(photo?'<img src="'+photo+'" alt="">':ini)+'</div>'+
+    '<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="pav ring" style="width:96px;height:96px;font-size:36px">'+(photo?'<img src="'+photo+'" alt="">':ini)+'</div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%"><label class="btn ghost" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:auto;height:44px;margin:0;padding:0 18px;flex:none">Cambiar foto<input id="pFile" type="file" accept="image/*" hidden></label>'+(photo?'<button class="btn ghost" data-act="remove-photo" style="width:auto;height:44px;margin:0;padding:0 18px;flex:none">Quitar foto</button>':'')+'</div></div>'+
     '<label class="fld"><span>Nombre</span><input id="pName" type="text" maxlength="30" value="'+esc(v.name||'')+'" placeholder="Para saludarte en el inicio"></label>'+
     '<label class="fld"><span>Correo</span><input id="pMail" type="email" maxlength="80" value="'+esc(v.email||'')+'" placeholder="tu@correo.com"></label>'+
