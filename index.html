@@ -1158,7 +1158,7 @@ function screenProfile(){
 /* movimientos */
 function txFiltered(){
   const q=ui.q.trim().toLowerCase();
-  return S.tx.filter(t=>t.date&&t.date.slice(0,7)===ui.month&&(ui.filter==='all'||t.type===(ui.filter==='g'?'gasto':'ingreso'))&&(!q||(t.note||'').toLowerCase().indexOf(q)>=0||(t.category||'').toLowerCase().indexOf(q)>=0))
+  return S.tx.filter(t=>t.date&&t.date.slice(0,7)===ui.month&&(ui.filter==='all'||t.type===(ui.filter==='g'?'gasto':'ingreso'))&&(!q||(t.note||'').toLowerCase().indexOf(q)>=0||(t.category||'').toLowerCase().indexOf(q)>=0||(t.tags||[]).some(x=>x.toLowerCase().indexOf(q)>=0)))
     .sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
 }
 function dayLabel(s){
@@ -1175,7 +1175,7 @@ function txListHtml(){
   return Object.keys(groups).sort().reverse().map(day=>
     '<div class="day">'+esc(dayLabel(day))+'</div><div class="list">'+groups[day].map(t=>{
       const c=catInfo(t.type,t.category);
-      return '<button class="row" data-act="view-tx" data-id="'+t.id+'">'+txIcoHtml(t)+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
+      return '<button class="row" data-act="view-tx" data-id="'+t.id+'">'+txIcoHtml(t)+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+(t.tags&&t.tags.length?' · '+esc(t.tags.map(x=>'#'+x).join(' ')):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
     }).join('')+'</div>').join('');
 }
 function screenTx(){
@@ -1549,6 +1549,9 @@ function openForm(cfg){
 const accOptions=(extra)=>S.accounts.map(a=>({v:a.id,l:a.name})).concat([{v:'',l:extra||'Sin cuenta'}]);
 const defAcc=()=>{const a=S.accounts.find(x=>x.id===S.settings.defAcc);return a?a.id:(S.accounts[0]?S.accounts[0].id:'');};
 
+function parseTags(s){
+  return String(s||'').split(',').map(x=>x.trim().replace(/^#+/,'').trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);
+}
 function deleteTx(tx){
   const tr=linkedTransfer(tx);
   applyTx(tx,-1);S.tx=S.tx.filter(t=>t!==tx);
@@ -1570,6 +1573,7 @@ function openTxSummary(t){
   if(t.accountId) rows.push(['Cuenta',accName(t.accountId)]);
   if(t.platform) rows.push(['Plataforma',platLabel(t.platform)]);
   if(t.type==='gasto'&&t.pay) rows.push(['Forma de pago',PAY_L[t.pay]||t.pay]);
+  if(t.tags&&t.tags.length) rows.push(['Etiquetas',t.tags.join(', ')]);
   if(t.note) rows.push(['Nota',t.note]);
   showSheet('<div class="sheet-h"><h2>Movimiento</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
     '<div style="text-align:center;padding:6px 0 4px"><div class="'+(inc?'pos':'neg')+'" style="font:800 34px/1.1 var(--fd)">'+(inc?'+':'−')+M(t.amount)+'</div></div>'+
@@ -1584,7 +1588,7 @@ function txForm(tx,preType){
   const pt=preType==='ingreso'?'ingreso':'gasto';
   openForm({
     title:edit?'Editar movimiento':'Nuevo movimiento',
-    values:edit?{type:tx.type,amount:ns(round2(tx.amount-(tx.fee||0))),category:tx.category,platform:tx.platform||'',pay:tx.pay||'efectivo',opPay:tx.opPay||'',account:tx.accountId||'',date:tx.date,note:tx.note||''}:{type:pt,amount:'',category:CATS[pt][0][0],platform:'',pay:'efectivo',opPay:'',account:defAcc(),date:today(),note:''},
+    values:edit?{type:tx.type,amount:ns(round2(tx.amount-(tx.fee||0))),category:tx.category,platform:tx.platform||'',pay:tx.pay||'efectivo',opPay:tx.opPay||'',account:tx.accountId||'',date:tx.date,note:tx.note||'',tags:(tx.tags||[]).join(', ')}:{type:pt,amount:'',category:CATS[pt][0][0],platform:'',pay:'efectivo',opPay:'',account:defAcc(),date:today(),note:'',tags:''},
     focus:edit?null:'amount',
     fields:[
       {key:'type',type:'seg',options:[{v:'gasto',l:'Gasto'},{v:'ingreso',l:'Ingreso'}]},
@@ -1595,7 +1599,8 @@ function txForm(tx,preType){
       {key:'pay',type:'dd',label:'Forma de pago',showIf:v=>v.type==='gasto',options:v=>CARD_ONLY[v.platform]?PAY_OPTS.filter(o=>o.v==='debito'||o.v==='credito'):PAY_OPTS},
       {key:'account',type:'select',label:'Cuenta',options:accOptions(),half:true},
       {key:'date',type:'date',label:'Fecha',req:true,half:true},
-      {key:'note',type:'text',label:'Nota (opcional)',ph:'Ej. almuerzo con el equipo'}
+      {key:'note',type:'text',label:'Nota (opcional)',ph:'Ej. almuerzo con el equipo'},
+      {key:'tags',type:'text',label:'Etiquetas (opcional, separadas por coma)',ph:'Ej. suscripción, hogar'}
     ],
     onChange:(k,v)=>{if(k==='type') v.category=CATS[v.type][0][0];if(k==='type'||k==='category') v.platform='';if(CARD_ONLY[v.platform]&&v.pay!=='debito'&&v.pay!=='credito') v.pay='debito';},
     live:(v,sheet)=>{const el=sheet.querySelector('[data-info]');if(el) el.innerHTML=cardCalcHtml(v);},
@@ -1603,11 +1608,12 @@ function txForm(tx,preType){
     onSubmit:o=>{
       if(edit&&linkedTransfer(tx)) return 'Las transferencias no se editan: bórralas y regístralas otra vez.';
       const amt=round2(o.amount);
+      const tags=parseTags(o.tags);
       const pct=cardPct(o),trf=o.type==='gasto'&&o.pay==='transferencia';
       const fee=trf?payFee(o):(pct?round2(amt*pct/100):0);
       const tot=round2(amt+fee);
-      if(edit){applyTx(tx,-1);Object.assign(tx,{type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?opPayOf(o):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note});applyTx(tx,1);}
-      else{const n={id:uid(),ts:Date.now(),type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?opPayOf(o):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note};S.tx.push(n);applyTx(n,1);}
+      if(edit){applyTx(tx,-1);Object.assign(tx,{type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?opPayOf(o):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note,tags:tags});applyTx(tx,1);}
+      else{const n={id:uid(),ts:Date.now(),type:o.type,amount:tot,fee:fee,feePct:pct,pay:o.type==='gasto'?(o.pay||''):'',opPay:o.type==='gasto'&&o.pay==='transferencia'?opPayOf(o):'',category:o.category,platform:o.type==='gasto'?(o.platform||''):'',accountId:o.account,date:o.date,note:o.note,tags:tags};S.tx.push(n);applyTx(n,1);}
       commit(o.type==='gasto'?'Gasto guardado':'Ingreso guardado');
     },
     onDelete:edit?()=>deleteTx(tx):null,
