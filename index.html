@@ -806,7 +806,7 @@ function proximosHtml(){
   if(!up.length) return '';
   return '<div class="rh"><b>Próximos pagos</b><button data-act="bell">Ver todo</button></div><div class="rl">'+up.map(u=>{
     const debt=u.k==='debt';
-    return '<button class="dcard ri" data-act="'+(debt?'pay-debt':'collect-recv')+'" data-id="'+u.id+'"><div class="av" style="background:'+(debt?'#CEC7FE':'#B8F2A0')+'">'+ic(u.e,20)+'</div><div class="tx"><b>'+esc(u.name)+'</b><small>'+esc(dueText(u.days))+'</small></div><div class="am">'+M(u.amt)+'</div></button>';
+    return '<button class="dcard ri" data-act="'+(debt?'pay-debt':'collect-recv')+'" data-id="'+u.id+'"><span class="ico" style="--c:'+(debt?'#CEC7FE':'#B8F2A0')+'">'+ic(u.e,20)+'</span><div class="tx"><b>'+esc(u.name)+'</b><small>'+esc(dueText(u.days))+'</small></div><div class="am">'+M(u.amt)+'</div></button>';
   }).join('')+'</div>';
 }
 function reflexionHtml(){
