@@ -1963,7 +1963,7 @@ async function gApi(url,opt={}){
 async function gFileId(){
   const q=encodeURIComponent("name='"+G_FILE+"' and trashed=false");
   const r=await gApi('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+q);
-  if(!r.ok) throw new Error('list');
+  if(!r.ok){const d=await r.text().catch(()=>'');throw new Error('list '+r.status+' '+d.slice(0,160));}
   const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null;
 }
 function gRefresh(){if(document.querySelector('.sheet')&&document.querySelector('[data-act="g-connect"],[data-act="g-backup"]')) openSettings();}
@@ -1992,9 +1992,9 @@ async function gBackup(){
     const multi='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
     const url=id?'https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=multipart':'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
     const r=await gApi(url,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:multi});
-    if(!r.ok) throw new Error('upload');
+    if(!r.ok){const d=await r.text().catch(()=>'');throw new Error('upload '+r.status+' '+d.slice(0,160));}
     S.settings.gLast=new Date().toISOString();save();toast('Respaldo guardado en Google Drive');render();gRefresh();
-  }catch(e){toast('No se pudo respaldar en Google Drive.');}
+  }catch(e){console.error(e);toast('No se pudo respaldar: '+String(e.message||e).slice(0,160));}
 }
 async function gRestore(){
   if(!S.settings.google){toast('Conecta tu cuenta de Google primero.');return;}
