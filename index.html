@@ -1385,6 +1385,19 @@ function endDrag(dx,vel){
 }
 // Control segmentado: la píldora se desliza de una opción a otra, también al volver a dibujar.
 const SEG_MEMO={};
+// Al redibujar la misma pestaña (por ejemplo, cambiar de mes) se reutiliza el selector anterior,
+// con su indicador, para que el botón activo nunca se vea sin su fondo.
+function keepSegs(olds){
+  const keyOf=s=>[...s.querySelectorAll('button')].map(b=>b.textContent.trim()).join('|');
+  [...$('#screen').querySelectorAll('.seg')].forEach((ns,i)=>{
+    const os=olds[i];
+    if(!os||keyOf(os)!==keyOf(ns)) return;
+    const nb=[...ns.querySelectorAll('button')];
+    [...os.querySelectorAll('button')].forEach((ob,j)=>{if(nb[j]) ob.className=nb[j].className;});
+    os.setAttribute('style',ns.getAttribute('style')||'');
+    ns.replaceWith(os);
+  });
+}
 function placeSegs(){
   document.querySelectorAll('.seg').forEach(seg=>{
     const on=seg.querySelector('button.on');if(!on) return;
@@ -1416,7 +1429,9 @@ function render(){
   const sc0=$('#screen'),prevHTML=sc0.innerHTML,prevY=window.scrollY,sameTab=ui.lastTab===ui.tab;
   const flip={};
   if(sameTab&&!document.body.classList.contains('quiet')) sc0.querySelectorAll('[data-id]').forEach(el=>{flip[el.dataset.id]=el.getBoundingClientRect().top;});
+  const oldSegs=[...sc0.querySelectorAll('.seg')];
   sc0.innerHTML=scr;
+  if(sameTab) keepSegs(oldSegs);
   placeSegs();
   if(sameTab&&Object.keys(flip).length) flipList(flip);
   countUp();
