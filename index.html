@@ -41,6 +41,7 @@ button{cursor:pointer}
 .pos{color:var(--inc)} .neg{color:var(--exp)} .late{color:var(--exp)!important}
 .amt{display:inline-block;font-variant-numeric:tabular-nums;transition:filter .15s}
 body.hide .agg{user-select:none}
+body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;transition:none!important}
 
 /* encabezado */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 12px}
@@ -1202,6 +1203,8 @@ function applyTheme(){
   document.documentElement.setAttribute('data-theme',l?'light':'dark');
   const m=document.querySelector('meta[name="theme-color"]');if(m) m.setAttribute('content',l?'#FFFFFF':'#0A0A0A');
 }
+// Re-dibuja sin repetir las animaciones de entrada (evita el parpadeo al ocultar montos o cambiar el fondo).
+function quietRender(){document.body.classList.add('quiet');render();clearTimeout(ui.qT);ui.qT=setTimeout(()=>document.body.classList.remove('quiet'),700);}
 function render(){
   if(window.scrollX) window.scrollTo(0,window.scrollY);
   if(ui.liveT&&!(ui.tab==='inv'&&ui.live)){clearInterval(ui.liveT);ui.liveT=null;}
@@ -1826,7 +1829,7 @@ const ACTS={
     if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(r=>r?r.update():null).then(go,go);}
     else go();
   },
-  'toggle-hide'(){S.settings.hide=!S.settings.hide;save();render();},
+  'toggle-hide'(){S.settings.hide=!S.settings.hide;save();quietRender();},
   'settings'(){openSettings();},
   'add-account'(){accountForm();},
   'edit-account'(id){const a=S.accounts.find(x=>x.id===id);if(a) accountForm(a);},
@@ -1837,7 +1840,7 @@ const ACTS={
   'add-income'(){txForm(null,'ingreso');},
   'transfer'(){transferForm();},
   'calc-transfer'(){calcTransferSheet();},
-  'toggle-theme'(){S.settings.theme=S.settings.theme==='light'?'dark':'light';save();render();},
+  'toggle-theme'(){S.settings.theme=S.settings.theme==='light'?'dark':'light';save();quietRender();},
   'toggle-simple'(){S.settings.simple=!S.settings.simple;save();render();},
   'set-theme'(id,el){const v=el.getAttribute('data-v')==='light'?'light':'dark';S.settings.theme=v;save();applyTheme();document.querySelectorAll('[data-act="set-theme"]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-v')===v));render();},
   'bell'(){openUpcoming();},
