@@ -262,7 +262,6 @@ button:active{transform:scale(.96);opacity:.85}
 }
 /* taste-skill: la tarjeta principal entra una vez al abrir */
 @keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.hero2{animation:enter .45s var(--ease-out) both}
 @media (prefers-reduced-motion: reduce){
   .hero2{animation:none}
   .dcard.ri:hover,.gcard:hover,.card:hover{transform:none}
@@ -1387,7 +1386,7 @@ function render(){
   else if(ui.lastTab!==ui.tab){const pi=TAB_ORDER.indexOf(ui.lastTab),ni=TAB_ORDER.indexOf(ui.tab);const d=ui.dir||(pi>=0&&ni>=0&&ni<pi?'r':'l');ui.lastTab=ui.tab;ui.dir=null;pageIn(d,prevHTML,prevY);}
   const cur={home:'home',tx:'tx',analysis:'analysis'}[ui.tab]||'profile';
   const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span><i class="tl">'+l+'</i></button>';
-  if(!ui.navDrag){$('#nav').innerHTML='<div class="nav-in"><i class="nav-ind"></i>'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';placeNav();}
+  if(!ui.navDrag){const nv=$('#nav');if(nv.querySelector('.nav-in')){['home','tx','analysis','profile'].forEach(id=>{const b=nv.querySelector('[data-go="'+id+'"]');if(!b) return;const on=cur===id;b.classList.toggle('on',on);if(on) b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});placeNav();}else{nv.innerHTML='<div class="nav-in"><i class="nav-ind"></i>'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';placeNav();}}
 }
 
 /* ---------- hojas (modales) ---------- */
