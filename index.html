@@ -1915,7 +1915,6 @@ function openSettings(){
   const curs=[['USD','Dólar (USD)'],['EUR','Euro (EUR)'],['COP','Peso colombiano (COP)'],['PEN','Sol peruano (PEN)'],['MXN','Peso mexicano (MXN)'],['ARS','Peso argentino (ARS)'],['CLP','Peso chileno (CLP)']];
   const last=S.settings.lastBackup?'Última copia: '+pd(S.settings.lastBackup).getDate()+' '+MON_S[pd(S.settings.lastBackup).getMonth()]+' '+pd(S.settings.lastBackup).getFullYear()+'.':'Aún no has hecho una copia.';
   showSheet('<div class="sheet-h"><h2>Ajustes</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
-    '<h3>Apariencia</h3><div class="seg"><button data-act="set-theme" data-v="dark" class="'+(S.settings.theme!=='light'?'on':'')+'">Oscuro</button><button data-act="set-theme" data-v="light" class="'+(S.settings.theme==='light'?'on':'')+'">Blanco</button></div>'+
     '<h3>Copia de seguridad</h3><p class="txt" style="font-size:14px">Descarga una copia con frecuencia. '+esc(last)+'</p>'+
     '<button class="btn primary" data-act="export">Descargar copia</button>'+
     '<button class="btn ghost" data-act="copy-backup">Copiar copia como texto</button>'+
