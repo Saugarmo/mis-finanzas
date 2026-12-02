@@ -24,6 +24,8 @@
   --accent:#EEF54B; --accent-ink:#0A0A0A; --focus:#EEF54B; --green:#0E5B40;
   --c1:#F7C5E3; --c2:#B8F2A0; --c3:#EEF54B; --dash:#3A3A3A;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-sheet:cubic-bezier(0.32,0.72,0,1);
+  --ease-enter:cubic-bezier(0.22,1,0.36,1);
   --fd:'Space Grotesk','Avenir Next','Segoe UI',system-ui,sans-serif;
   --fb:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
@@ -236,7 +238,7 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 html{scrollbar-color:var(--line) transparent}
 button,a{transition:background-color .15s ease,border-color .15s ease,filter .15s ease,transform .15s ease,opacity .15s ease}
 button:hover{filter:brightness(1.08)}
-button:active{transform:scale(.97)}
+button:active{transform:scale(.96);opacity:.85}
 button:disabled{opacity:.4;cursor:not-allowed;filter:none;transform:none}
 .dcard:hover,.row:hover,.ri:hover,.catrow:hover{border-color:rgba(255,255,255,.16)}
 .row:hover,.catrow:hover{background:rgba(255,255,255,.03)}
@@ -246,8 +248,8 @@ html[data-theme="light"] .dcard:hover,html[data-theme="light"] .row:hover,html[d
 @media (prefers-reduced-motion: reduce){button,a{transition:none}button:active{transform:none}}
 
 /* emil-design-eng: respuesta al presionar y elevación al pasar el puntero */
-button{transition:background-color .15s ease,border-color .15s ease,filter .15s ease,transform .16s var(--ease-out),opacity .15s ease}
-button:active{transform:scale(.97)}
+button{transition:background-color .15s ease,border-color .15s ease,filter .15s ease,transform .28s var(--ease-enter),opacity .2s ease}
+button:active{transform:scale(.96);opacity:.85}
 @media (hover:hover){
   .dcard.ri:hover,.gcard:hover,.dcard.card:hover,.card:hover{transform:translateY(-2px)}
   .dcard.ri,.gcard,.card{transition:transform .2s var(--ease-out),border-color .15s ease,background-color .15s ease}
@@ -277,8 +279,11 @@ html[data-theme="light"] .scrim{background:rgba(10,10,10,.35)}
 #sheetRoot.open{pointer-events:auto}
 .scrim{position:absolute;inset:0;background:rgba(5,16,18,.55);opacity:0;transition:opacity .2s var(--ease-out)}
 .open .scrim{opacity:1}
-.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:92%;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:32px 32px 0 0;transform:translateY(100%);transition:transform .3s var(--ease-out);padding-bottom:env(safe-area-inset-bottom,0px)}
+#screen{transition:transform .45s var(--ease-sheet),filter .45s var(--ease-sheet),border-radius .45s var(--ease-sheet)}
+body:has(#sheetRoot.open) #screen{transform:translateY(8px) scale(.94);transform-origin:50% 0;border-radius:32px;filter:brightness(.85);overflow:hidden}
+.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:92%;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:32px 32px 0 0;transform:translateY(100%);transition:transform .45s var(--ease-sheet);padding-bottom:env(safe-area-inset-bottom,0px)}
 .open .sheet{transform:none}
+@supports (transition-timing-function: linear(0,1)){.sheet{transition:transform .6s linear(0.0000,0.0357,0.1198,0.2266,0.3395,0.4486,0.5484,0.6362,0.7112,0.7738,0.8252,0.8666,0.8995,0.9252,0.9451,0.9603,0.9718,0.9803,0.9866,0.9911,0.9943,0.9966,0.9981,0.9991,0.9998,1.0002,1.0004,1.0005,1.0005,1.0005,1.0005,1.0004,1.0003,1.0003,1.0002,1.0002,1.0002,1.0001,1.0001,1.0001,1.0000)}}
 .sheet-h{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 4px;gap:10px}
 .sheet-h h2{font:700 21px var(--fd);margin:0}
 .sheet-b{overflow:auto;padding:10px 18px 14px;display:flex;flex-wrap:wrap;gap:14px;align-content:flex-start;min-height:0;-webkit-overflow-scrolling:touch}
@@ -421,6 +426,8 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .dd.open .dd-btn svg{transform:rotate(180deg)}
 .dd-list{margin-top:8px;max-height:216px;overflow-y:auto;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);padding:6px}
 .dd-list[hidden]{display:none}
+.dd-list{transform-origin:top center;animation:ddIn .22s var(--ease-enter) both}
+@keyframes ddIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 .dd-opt{background:transparent;border:0;box-shadow:none;margin:0;width:100%;display:flex;align-items:center;gap:10px;height:42px;padding:0 10px;border-radius:12px;font-size:15px;font-weight:600;text-align:left;color:inherit}
 .dd-opt span{flex:1;min-width:0}
 .dd-opt.on{background:color-mix(in srgb,var(--muted) 16%,transparent)}
