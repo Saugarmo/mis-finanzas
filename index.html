@@ -1593,8 +1593,8 @@ function openTxSummary(t){
   const rows=[['Fecha',dayLabel(t.date)],['Categoría',t.category]];
   if(t.fee){
     const trf=t.pay==='transferencia';
-    rows.push(['Monto sin '+(trf?'comisión':'IVA'),M(round2(t.amount-t.fee))]);
-    rows.push([trf?'Comisión':'IVA ('+t.feePct+' %)',M(t.fee)]);
+    rows.push(['Monto sin '+(trf?'comisión':'IVA'),M(round2(t.amount-t.fee)),1]);
+    rows.push([trf?'Comisión':'IVA ('+t.feePct+' %)',M(t.fee),1]);
   }
   if(t.accountId) rows.push(['Cuenta',accName(t.accountId)]);
   if(t.platform) rows.push(['Plataforma',platLabel(t.platform)]);
@@ -1603,7 +1603,7 @@ function openTxSummary(t){
   if(t.note) rows.push(['Nota',t.note]);
   showSheet('<div class="sheet-h"><h2>Movimiento</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
     '<div style="text-align:center;padding:6px 0 4px"><div class="'+(inc?'pos':'neg')+'" style="font:800 34px/1.1 var(--fd)">'+(inc?'+':'−')+M(t.amount)+'</div></div>'+
-    '<div class="tkvs">'+rows.map(r=>{const full=r[0]==='Nota'||r[0]==='Etiquetas';const val=r[0]==='Etiquetas'?'<span class="tgl">'+(t.tags||[]).map(x=>'<span class="tgc">'+ic(TAG_ICON[x]||'tag',14)+esc(x)+'</span>').join('')+'</span>':esc(String(r[1]));return '<div class="tkv'+(full?' full':'')+'"><small>'+esc(r[0])+'</small><b>'+val+'</b></div>';}).join('')+'</div>'+
+    '<div class="tkvs">'+rows.map(r=>{const full=r[0]==='Nota'||r[0]==='Etiquetas';const val=r[0]==='Etiquetas'?'<span class="tgl">'+(t.tags||[]).map(x=>'<span class="tgc">'+ic(TAG_ICON[x]||'tag',14)+esc(x)+'</span>').join('')+'</span>':(r[2]?r[1]:esc(String(r[1])));return '<div class="tkv'+(full?' full':'')+'"><small>'+esc(r[0])+'</small><b>'+val+'</b></div>';}).join('')+'</div>'+
     '<div style="display:flex;gap:14px;justify-content:center;margin-top:10px">'+
       '<button class="dcard ib" data-act="edit-tx" data-id="'+t.id+'" aria-label="Editar movimiento" title="Editar">'+ic('pencil',20)+'</button>'+
       '<button class="dcard ib" data-act="del-tx" data-id="'+t.id+'" aria-label="Eliminar movimiento" title="Eliminar">'+ic('trash',20)+'</button>'+
