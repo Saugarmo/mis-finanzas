@@ -76,6 +76,7 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 .goalcard{display:block;width:100%;text-align:left;border:0;background:var(--green);color:#fff;border-radius:28px;padding:18px;margin-top:22px}
 .goalcard .gh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px}
 .goalcard .gh i{font-style:normal;color:var(--accent);font-weight:700;font-size:13px}
+html[data-theme="light"] .goalcard .gh i{color:var(--focus)}
 .goalcard small{display:block;font-size:13px;color:#D3E8DC;margin-top:4px}
 .goalcard .gb{height:10px;border-radius:99px;background:rgba(255,255,255,.2);margin-top:14px;overflow:hidden}
 .goalcard .gb u{display:block;height:100%;border-radius:99px;background:var(--accent)}
@@ -169,8 +170,10 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 .hdr{display:flex;justify-content:space-between;align-items:center;padding-top:34px;margin-bottom:18px}
 .hdr .ht{font:700 18px var(--fd)}
 .hero2{margin-top:20px;background:#E1FF0F;color:#08080A;border-radius:32px;padding:22px}
-.h2t{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
-.h2eye{width:36px;height:36px;margin:-6px -6px -6px 0;border:0;border-radius:50%;background:rgba(10,10,10,.08);color:#08080A;display:grid;place-items:center;cursor:pointer;padding:0}
+.h2t{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600}
+.h2t>*{min-width:0}
+.h2eye{flex:none}
+.h2eye{width:36px;height:36px;margin:-6px 0;border:0;border-radius:50%;background:rgba(10,10,10,.08);color:#08080A;display:grid;place-items:center;cursor:pointer;padding:0}
 .h2eye svg{width:18px;height:18px}
 .h2n{font:700 42px var(--fd);margin-top:8px;letter-spacing:-.5px;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .h2p{display:flex;gap:10px;margin-top:18px}
@@ -1655,7 +1658,7 @@ function calcTransferSheet(){
       '<p class="hint" style="margin:0 0 8px">Gastos a pagar</p>'+
       '<div id="rowsBox"></div>'+
       '<button class="btn ghost small" data-radd style="margin-bottom:14px">+ Agregar gasto</button>'+
-      '<label class="fld"><span>Comisión por transferencia</span><input data-c="fee" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(vals.fee)+'"></label>'+
+      '<label class="fld"><span>Comisión por transferencia</span><input data-c="fee" aria-label="Comisión" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(vals.fee)+'"></label>'+
       '<label class="fld"><span>Desde</span><select data-c="from">'+opts()+'</select></label>'+
       '<label class="fld"><span>Hacia</span><select data-c="to">'+opts()+'</select></label>'+
       '<div id="calcOut" style="margin-top:14px"></div>'+
@@ -1675,8 +1678,8 @@ function calcTransferSheet(){
     };
     const drawRows=()=>{
       box.innerHTML=rows.map((r,i)=>'<div class="brow">'+
-        '<input data-r="n" data-i="'+i+'" type="text" autocomplete="off" placeholder="Razón (ej. Internet)" value="'+esc(r.n)+'">'+
-        '<input data-r="a" data-i="'+i+'" inputmode="decimal" autocomplete="off" placeholder="Precio" value="'+esc(r.a)+'">'+
+        '<input data-r="n" data-i="'+i+'" aria-label="Razón del pago" type="text" autocomplete="off" placeholder="Razón (ej. Internet)" value="'+esc(r.n)+'">'+
+        '<input data-r="a" data-i="'+i+'" aria-label="Precio" inputmode="decimal" autocomplete="off" placeholder="Precio" value="'+esc(r.a)+'">'+
         '<button type="button" class="ivt'+(r.iv?' on':'')+'" data-riv="'+i+'" aria-pressed="'+(r.iv?'true':'false')+'" aria-label="Agregar IVA 15 % a este gasto">IVA</button>'+
         '<button type="button" data-rdel="'+i+'" aria-label="Quitar gasto">'+ic('x',16)+'</button></div>').join('');
     };
@@ -1913,13 +1916,13 @@ function openSettings(){
   const curs=[['USD','Dólar (USD)'],['EUR','Euro (EUR)'],['COP','Peso colombiano (COP)'],['PEN','Sol peruano (PEN)'],['MXN','Peso mexicano (MXN)'],['ARS','Peso argentino (ARS)'],['CLP','Peso chileno (CLP)']];
   const last=S.settings.lastBackup?'Última copia: '+pd(S.settings.lastBackup).getDate()+' '+MON_S[pd(S.settings.lastBackup).getMonth()]+' '+pd(S.settings.lastBackup).getFullYear()+'.':'Aún no has hecho una copia.';
   showSheet('<div class="sheet-h"><h2>Ajustes</h2><button class="icon-btn" data-close aria-label="Cerrar">'+ic('x',20)+'</button></div><div class="sheet-b"><div class="stack">'+
-    '<label class="fld"><span>Tu nombre</span><input id="sName" type="text" maxlength="30" value="'+esc(S.settings.name)+'" placeholder="Para saludarte en el inicio"></label>'+
+    '<label class="fld"><span>Tu nombre</span><input id="sName" aria-label="Tu nombre" type="text" maxlength="30" value="'+esc(S.settings.name)+'" placeholder="Para saludarte en el inicio"></label>'+
     '<label class="fld"><span>Moneda</span><select id="sCur">'+curs.map(c=>'<option value="'+c[0]+'"'+(c[0]===cur?' selected':'')+'>'+c[1]+'</option>').join('')+'</select><small class="hint">Cambiar la moneda solo cambia el formato, no convierte montos.</small></label>'+
     '<h3>Apariencia</h3><div class="seg"><button data-act="set-theme" data-v="dark" class="'+(S.settings.theme!=='light'?'on':'')+'">Oscuro</button><button data-act="set-theme" data-v="light" class="'+(S.settings.theme==='light'?'on':'')+'">Blanco</button></div>'+
     '<h3>Copia de seguridad</h3><p class="txt" style="font-size:14px">Tus datos se guardan solo en este dispositivo y navegador. Descarga una copia con frecuencia. '+esc(last)+'</p>'+
     '<button class="btn primary" data-act="export">Descargar copia</button>'+
     '<button class="btn ghost" data-act="copy-backup">Copiar copia como texto</button>'+
-    '<label class="btn ghost" for="restoreFile" style="cursor:pointer">Restaurar desde archivo</label><input id="restoreFile" type="file" accept=".json,application/json" hidden>'+
+    '<label class="btn ghost" for="restoreFile" style="cursor:pointer">Restaurar desde archivo</label><input id="restoreFile" aria-label="Archivo de copia" type="file" accept=".json,application/json" hidden>'+
     '<details><summary>Restaurar pegando el texto</summary><div class="stack" style="margin-top:10px"><textarea id="pasteBackup" placeholder="Pega aquí la copia"></textarea><button class="btn ghost small" data-act="restore-paste">Restaurar</button></div></details>'+
     '<h3>Instalar en el teléfono</h3><ol class="steps"><li>Abre esta página en el navegador del teléfono (Safari en iPhone, Chrome en Android).</li><li>iPhone: toca Compartir y luego «Agregar a pantalla de inicio».</li><li>Android: abre el menú ⋮ y elige «Agregar a pantalla de inicio» o «Instalar app».</li></ol>'+
     '<h3>Zona de cuidado</h3><button class="btn ghost" data-act="demo">Cargar datos de ejemplo</button><button class="btn ghost" style="color:var(--exp)" data-act="erase">Borrar todos mis datos</button>'+
