@@ -423,7 +423,8 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 .dd-opt.on{background:color-mix(in srgb,var(--muted) 16%,transparent)}
 .info{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:14px;color:var(--muted);padding:12px 16px;border-radius:18px;background:color-mix(in srgb,var(--muted) 10%,transparent)}
 .info b{font-size:16px;font-weight:700;color:inherit;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
-.hl .pr{display:block;height:auto;padding:12px 0}
+.hl .pr{display:block;height:auto;padding:12px 8px}
+.hl .pr .pt{padding:0}
 .hl .pr .pbar{width:100%;display:block}
 .pt{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
 .pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 6px}
@@ -792,7 +793,8 @@ function donutHtml(f,ym){
   es.forEach((e,i)=>{if(fixed[i]) spans[i]=SW;});
   let off=0;
   const segs=es.map((e,i)=>{const c=catInfo(type,e[0]),span=spans[i],d=Math.max(0.01,span-SW);
-    const out='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c.c+'" stroke-width="'+SW+'" stroke-linecap="round" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-(off+SW/2)).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
+    let out='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c.c+'" stroke-width="'+SW+'" stroke-linecap="round" stroke-dasharray="'+d.toFixed(2)+' '+(C-d).toFixed(2)+'" stroke-dashoffset="'+(-(off+SW/2)).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
+    if(fixed[i]){const phi=(off+span/2)/R;out='<circle cx="'+(70+R*Math.sin(phi)).toFixed(2)+'" cy="'+(70-R*Math.cos(phi)).toFixed(2)+'" r="'+(SW/2)+'" fill="'+c.c+'"/>';}
     off+=span+GAP;return out;}).join('');
   const leg=es.map(e=>{const c=catInfo(type,e[0]);return '<div><span><i style="--c:'+c.c+'"></i>'+esc(c.n)+'</span><b>'+Math.round(e[1]/tot*100)+'%</b></div>';}).join('');
   return '<div class="panel" style="margin-top:14px"><div class="dwrap"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Distribución por categoría">'+segs+'</svg><div class="dc"><small class="muted">'+esc(type==='ingreso'?'Total de ingresos':'Total de gastos')+'</small><div class="dt">'+M(tot,'agg')+'</div><small class="muted">'+esc(per)+'</small></div></div><div class="dleg">'+leg+'</div></div>'+insightHtml(ym,type);
