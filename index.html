@@ -1562,6 +1562,11 @@ function deleteTx(tx){
 function openTxSummary(t){
   const inc=t.type==='ingreso';
   const rows=[['Fecha',dayLabel(t.date)],['Categoría',t.category]];
+  if(t.fee){
+    const trf=t.pay==='transferencia';
+    rows.push(['Monto sin '+(trf?'comisión':'IVA'),M(round2(t.amount-t.fee))]);
+    rows.push([trf?'Comisión':'IVA ('+t.feePct+' %)',M(t.fee)]);
+  }
   if(t.accountId) rows.push(['Cuenta',accName(t.accountId)]);
   if(t.platform) rows.push(['Plataforma',platLabel(t.platform)]);
   if(t.type==='gasto'&&t.pay) rows.push(['Forma de pago',PAY_L[t.pay]||t.pay]);
