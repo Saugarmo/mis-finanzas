@@ -1086,8 +1086,8 @@ function screenAnalysis(){
   }
   const mlabel=ui.ao===0?'Este mes':monthLabel(ym);
   return top('Análisis')+
-    '<div class="pills">'+pb('all','Todo')+pb('i','Ingresos')+pb('g','Gastos')+pb('s','Ahorro')+'</div>'+
-    '<div class="seg" style="margin-top:14px">'+pr('semana','Semana')+pr('mes','Mes')+pr('año','Año')+'</div>'+'<div class="al">Saldo total</div><div class="an"><span class="amt agg">'+fmtBig(sumAcc(),20).replace('<span style="','<span style="color:#B5BDB2;')+'</span></div>'+
+    '<div class="seg" style="margin-top:20px">'+pb('all','Todo')+pb('i','Ingresos')+pb('g','Gastos')+pb('s','Ahorro')+'</div>'+
+    '<div class="seg" style="margin-top:10px">'+pr('semana','Semana')+pr('mes','Mes')+pr('año','Año')+'</div>'+'<div class="al">Saldo total</div><div class="an"><span class="amt agg">'+fmtBig(sumAcc(),20).replace('<span style="','<span style="color:#B5BDB2;')+'</span></div>'+
     '<div class="dcard chartc"><div class="chart agg">'+svg+'</div><div class="chartm">'+labs+'</div></div>'+
     donutHtml(f,ym)+'<div class="duo"><div style="background:#E1FF0F"><div class="dl">Ingresos del mes</div><div class="dv">'+M(st.i,'agg')+'</div></div><div style="background:#CEC7FE"><div class="dl">Gastos del mes</div><div class="dv">'+M(st.g,'agg')+'</div></div></div>'+
     '<div class="cmp"><div><div class="cl">Gastos frente al mes pasado</div><div class="cv">'+esc(pct)+'</div></div><div class="cb">'+ic('chevr',20)+'</div></div>'+
