@@ -417,7 +417,13 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#0A0A0A;bord
 @media (prefers-reduced-motion: reduce){.ldot{animation:none}}
 
 .ico.bk{background:#fff;overflow:hidden;padding:0}
-.ico.bk img{width:100%;height:100%;object-fit:contain;padding:6px;display:block}
+.ico.bk img{width:100%;height:100%;object-fit:contain;display:block}
+.bl{width:100%;height:100%;display:grid;place-items:center;box-sizing:border-box;padding:var(--bl-pad,6px);position:relative}
+.bl img{width:100%;height:100%;object-fit:contain;display:block}
+.bl-s-card{background:#fff;border-radius:inherit}
+.bl-s-pill{background:#fff;border-radius:999px;padding:6px 14px}
+.bl-s-glass{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.22);border-radius:inherit}
+.bl-adaptive .bl-mask{display:block;width:100%;height:100%;background:var(--bl-c);-webkit-mask:var(--bl-src) center/contain no-repeat;mask:var(--bl-src) center/contain no-repeat}
 .chip img.pl{width:18px;height:18px;object-fit:contain;border-radius:5px;background:#fff;flex:none}
 .dd{position:relative}
 .dd-btn{box-shadow:none;margin:0;height:50px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;display:flex;align-items:center;gap:10px;width:100%;font-size:16px;font-weight:600;color:inherit;text-align:left}
@@ -655,10 +661,21 @@ const cardPct=v=>v.type==='gasto'&&(v.pay==='debito'||v.pay==='credito')?((CARD_
 const PAY_L={efectivo:'Efectivo',transferencia:'Transferencia',debito:'Tarjeta de débito',credito:'Tarjeta de crédito'};
 const PAY_OPTS=[{v:'efectivo',l:PAY_L.efectivo,e:'wallet'},{v:'transferencia',l:PAY_L.transferencia,e:'bank'},{v:'debito',l:PAY_L.debito,e:'card'},{v:'credito',l:PAY_L.credito,e:'card'}];
 const platLabel=k=>{const p=PLATFORMS.find(x=>x[0]===k);return p?p[1]:'';};
+// BrandLogo: "original" conserva los colores del logo (con superficie opcional); "adaptive" lo vuelve de una sola tinta con máscara CSS (necesita PNG o SVG con transparencia).
+function brandLogo(src,o={}){
+  const variant=o.variant==='adaptive'?'adaptive':'original',surface=['none','card','pill','glass'].includes(o.surface)?o.surface:'none';
+  const alt=esc(o.alt||''),cls='bl bl-'+variant+' bl-s-'+surface;
+  if(variant==='adaptive'){
+    const t=o.tone||'auto';
+    const col=t==='light'?'#FFFFFF':t==='dark'?'#111111':(t==='custom'&&/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(o.color||''))?o.color:'currentColor';
+    return '<span class="'+cls+'" role="img" aria-label="'+alt+'" style="--bl-src:url(&quot;'+src+'&quot;);--bl-c:'+col+'"><i class="bl-mask"></i></span>';
+  }
+  return '<span class="'+cls+'"><img src="'+src+'" alt="'+alt+'" draggable="false"></span>';
+}
 function bankIco(x,t){
   const B=BANKS.find(b=>b[0]===x.bank);
   if(!B) return '<span class="ico">'+ic(t[1],20)+'</span>';
-  if(BANK_LOGO[x.bank]) return '<span class="ico bk"><img src="'+BANK_LOGO[x.bank]+'" alt="'+esc(B[1])+'"></span>';
+  if(BANK_LOGO[x.bank]) return '<span class="ico bk">'+brandLogo(BANK_LOGO[x.bank],{alt:B[1]})+'</span>';
   return '<span class="ico bk mono" aria-label="'+esc(B[1])+'">'+esc(B[2])+'</span>';
 }
 const ACC_T={efectivo:['Efectivo','wallet'],banco:['Cuenta bancaria','bank'],ahorros:['Ahorros','coin'],inversion:['Inversión','trend'],digital:['Billetera digital','phone']};
@@ -1111,7 +1128,7 @@ function txListHtml(){
   return Object.keys(groups).sort().reverse().map(day=>
     '<div class="day">'+esc(dayLabel(day))+'</div><div class="list">'+groups[day].map(t=>{
       const c=catInfo(t.type,t.category);
-      return '<button class="row" data-act="edit-tx" data-id="'+t.id+'">'+(t.platform&&PLAT_LOGO[t.platform]?'<span class="ico bk"><img src="'+PLAT_LOGO[t.platform]+'" alt=""></span>':'<span class="ico" style="--c:'+c.c+'">'+ic(c.e,20)+'</span>')+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
+      return '<button class="row" data-act="edit-tx" data-id="'+t.id+'">'+(t.platform&&PLAT_LOGO[t.platform]?'<span class="ico bk">'+brandLogo(PLAT_LOGO[t.platform])+'</span>':'<span class="ico" style="--c:'+c.c+'">'+ic(c.e,20)+'</span>')+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
     }).join('')+'</div>').join('');
 }
 function screenTx(){
@@ -1250,22 +1267,23 @@ const SCREENS=()=>({home:screenHome,tx:screenTx,analysis:screenAnalysis,profile:
 function screenFor(t){const prev=ui.tab;ui.tab=t;try{return SCREENS()[t]();}finally{ui.tab=prev;}}
 function makeGhost(html,y){
   const g=document.createElement('div');g.className='pglayer';
-  g.innerHTML='<div class="wrap pg-in" style="transform:translate3d(0,'+(-y)+'px,0)">'+html+'</div><div class="pg-dim"></div>';
+  g.innerHTML='<div class="wrap pg-in" style="transform:translate3d(0,'+(-y)+'px,0)">'+html+'</div>';
   document.body.appendChild(g);return g;
 }
 function clearGhosts(){document.querySelectorAll('.pglayer').forEach(g=>g.remove());const sc=$('#screen');if(sc) sc.style.visibility='';}
-// Cambio de página: la anterior se aleja con paralaje y se oscurece; la nueva entra desde su lado.
+const PAGE_MS=340;
+// Las pestañas viven en una misma hoja horizontal: la actual y la siguiente se mueven juntas, a la misma velocidad y sin oscurecer.
 function pageIn(d,prevHTML,prevY){
   const sc=$('#screen'),W=window.innerWidth;
   clearGhosts();
   if(!prevHTML||!d) return;
-  const g=makeGhost(prevHTML,prevY),gi=g.firstChild,dim=g.lastChild,to=d==='l'?-0.28:0.28;
-  gi.animate([{transform:'translate3d(0,'+(-prevY)+'px,0)'},{transform:'translate3d('+(to*W)+'px,'+(-prevY)+'px,0)'}],{duration:340,easing:EASE_PAGE,fill:'forwards'});
-  dim.animate([{opacity:0},{opacity:.15}],{duration:340,easing:EASE_PAGE,fill:'forwards'});
-  setTimeout(()=>g.remove(),380);
-  sc.animate([{transform:'translate3d('+(d==='l'?W:-W)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:340,easing:EASE_PAGE});
+  const s=d==='l'?-1:1;
+  const g=makeGhost(prevHTML,prevY),gi=g.firstChild;
+  gi.animate([{transform:'translate3d(0,'+(-prevY)+'px,0)'},{transform:'translate3d('+(s*W)+'px,'+(-prevY)+'px,0)'}],{duration:PAGE_MS,easing:EASE_PAGE,fill:'forwards'});
+  sc.animate([{transform:'translate3d('+(-s*W)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:PAGE_MS,easing:EASE_PAGE});
+  setTimeout(()=>g.remove(),PAGE_MS+30);
 }
-// Arrastre con el dedo: la página actual y la siguiente se mueven juntas.
+// Arrastre con el dedo: la hoja se mueve con el dedo; la siguiente pestaña llega desde el borde, pegada a la actual.
 let dragG=null;
 function beginDrag(j,d){
   const sc=$('#screen'),W=window.innerWidth,y=window.scrollY;
@@ -1273,27 +1291,24 @@ function beginDrag(j,d){
   const gO=makeGhost(sc.innerHTML,y),gN=makeGhost(screenFor(TAB_ORDER[j]),0);
   gN.firstChild.style.transform='translate3d('+(d==='l'?W:-W)+'px,0,0)';
   sc.style.visibility='hidden';
-  dragG={gOi:gO.firstChild,gNi:gN.firstChild,dim:gO.lastChild,W,d,y,j,dx:0};
+  dragG={gOi:gO.firstChild,gNi:gN.firstChild,W,d,y,j,dx:0};
 }
 function moveDrag(dx){
   if(!dragG) return;
-  const G=dragG;G.dx=dx;
+  const G=dragG;G.dx=dx;const s=G.d==='l'?-1:1;
   G.gOi.style.transform='translate3d('+dx+'px,'+(-G.y)+'px,0)';
-  G.gNi.style.transform='translate3d('+(dx+(G.d==='l'?G.W:-G.W))+'px,0,0)';
-  G.dim.style.opacity=Math.min(.15,Math.abs(dx)/G.W*.15);
+  G.gNi.style.transform='translate3d('+(dx-s*G.W)+'px,0,0)';
 }
 function endDrag(dx,vel){
   const G=dragG;if(!G) return;dragG=null;
-  const {gOi,gNi,dim,W,d,y,j}=G;
+  const {gOi,gNi,W,d,y,j}=G;const s=d==='l'?-1:1;
   const towards=d==='l'?dx<0:dx>0;
   const commit=towards&&(Math.abs(dx)>W*0.3||Math.abs(vel)>0.5);
-  const dur=commit?460:380,ease=commit?EASE_PAGE:EASE_SOFT;
-  const oS='translate3d('+dx+'px,'+(-y)+'px,0)',nS='translate3d('+(dx+(d==='l'?W:-W))+'px,0,0)';
-  const oE=commit?'translate3d('+(d==='l'?-0.28*W:0.28*W)+'px,'+(-y)+'px,0)':'translate3d(0,'+(-y)+'px,0)';
-  const nE=commit?'translate3d(0,0,0)':'translate3d('+(d==='l'?W:-W)+'px,0,0)';
-  const a=gOi.animate([{transform:oS},{transform:oE}],{duration:dur,easing:ease,fill:'forwards'});
-  gNi.animate([{transform:nS},{transform:nE}],{duration:dur,easing:ease,fill:'forwards'});
-  dim.animate([{opacity:dim.style.opacity||0},{opacity:commit?.15:0}],{duration:dur,easing:ease,fill:'forwards'});
+  const dur=commit?380:300;
+  const oS='translate3d('+dx+'px,'+(-y)+'px,0)',oE=commit?'translate3d('+(s*W)+'px,'+(-y)+'px,0)':'translate3d(0,'+(-y)+'px,0)';
+  const nS='translate3d('+(dx-s*W)+'px,0,0)',nE=commit?'translate3d(0,0,0)':'translate3d('+(-s*W)+'px,0,0)';
+  const a=gOi.animate([{transform:oS},{transform:oE}],{duration:dur,easing:EASE_PAGE,fill:'forwards'});
+  gNi.animate([{transform:nS},{transform:nE}],{duration:dur,easing:EASE_PAGE,fill:'forwards'});
   a.onfinish=()=>{
     if(commit){
       ui.dir=d;ui.tab=TAB_ORDER[j];
