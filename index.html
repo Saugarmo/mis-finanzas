@@ -222,7 +222,10 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 .pav{width:56px;height:56px;border-radius:999px;background:#EEF54B;color:#0A0A0A;display:grid;place-items:center;font:700 24px var(--fd);flex:none}
 .pr{margin-top:14px}
 .nav{position:fixed;left:20px;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:440px;margin:0 auto;height:72px;border-radius:999px;background:rgba(22,22,22,.85);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);padding:0 10px;z-index:20}
-.nav-in{height:100%;display:flex;align-items:center;justify-content:space-around}
+.nav-in{height:100%;display:flex;align-items:center;justify-content:space-around;position:relative}
+.nav-ind{position:absolute;left:0;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:99px;background:rgba(238,245,75,.16);pointer-events:none;z-index:0;transition:transform .3s cubic-bezier(.23,1,.32,1),opacity .2s}
+.nav-ind.drag{transition:none}
+.nav .tab{position:relative;z-index:1}
 .tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#B5BDB2;background:none;border:0;padding:0;font-family:inherit}
 .tab.on{color:#EEF54B;font-weight:600}
 .fab{width:56px;height:56px;border-radius:999px;background:#EEF54B;color:#0A0A0A;border:0;display:flex;align-items:center;justify-content:center;margin:0;box-shadow:none;font-family:inherit;padding:0}
@@ -1232,7 +1235,7 @@ function render(){
   if(ui.lastTab!==ui.tab){ui.lastTab=ui.tab;const sc=$('#screen'),d=ui.dir;ui.dir=null;sc.classList.remove('enter','from-l','from-r');void sc.offsetWidth;sc.classList.add('enter');sc.classList.toggle('from-l',d==='l');sc.classList.toggle('from-r',d==='r');}
   const cur={home:'home',tx:'tx',analysis:'analysis'}[ui.tab]||'profile';
   const nt=(id,g,l)=>'<button class="tab'+(cur===id?' on':'')+'" data-go="'+id+'" aria-label="'+l+'"'+(cur===id?' aria-current="page"':'')+'><span>'+ic(g,22)+'</span><i class="tl">'+l+'</i></button>';
-  $('#nav').innerHTML='<div class="nav-in">'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';
+  if(!ui.navDrag){$('#nav').innerHTML='<div class="nav-in"><i class="nav-ind"></i>'+nt('home','home','Inicio')+nt('tx','list','Movimientos')+'<button class="fab" data-act="add-tx" aria-label="Agregar movimiento">'+ic('plus',26)+'</button>'+nt('analysis','chart','Análisis')+nt('profile','user','Perfil')+'</div>';placeNav();}
 }
 
 /* ---------- hojas (modales) ---------- */
@@ -1928,6 +1931,50 @@ document.addEventListener('touchend',e=>{
   ui.dir=dx<0?'l':'r';
   render();window.scrollTo(0,0);
   if(window.scrollX) window.scrollTo(0,0);
+},{passive:true});
+// Barra inferior tipo iOS: se presiona una pestaña, la marca se desliza con el dedo y la página cambia al cruzar cada pestaña.
+let navD=null;
+const navEl=document.getElementById('nav');
+const navTabs=()=>[...document.querySelectorAll('#nav .tab')];
+const navBox=()=>document.querySelector('#nav .nav-in');
+function navCenter(i){const r=navTabs()[i].getBoundingClientRect(),b=navBox().getBoundingClientRect();return r.left+r.width/2-b.left;}
+function moveInd(x,anim){const ind=document.querySelector('#nav .nav-ind');if(!ind) return;ind.classList.toggle('drag',!anim);ind.style.transform='translateX('+x.toFixed(1)+'px)';}
+function placeNav(){const ind=document.querySelector('#nav .nav-ind');if(!ind) return;const i=TAB_ORDER.indexOf(ui.tab);if(i<0){ind.style.opacity=0;return;}ind.style.opacity=1;moveInd(navCenter(i),false);}
+function nearestNav(x){let near=0;const n=navTabs().length;for(let i=1;i<n;i++) if(Math.abs(navCenter(i)-x)<Math.abs(navCenter(near)-x)) near=i;return near;}
+navEl.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||!navBox()||e.target.closest('.fab')){navD=null;return;}
+  const x=e.touches[0].clientX;navD={x0:x,drag:false};
+  moveInd(navCenter(nearestNav(x-navBox().getBoundingClientRect().left)),true);
+},{passive:true});
+navEl.addEventListener('touchmove',e=>{
+  if(!navD||e.touches.length!==1||!navBox()) return;
+  const x=e.touches[0].clientX;
+  if(!navD.drag){if(Math.abs(x-navD.x0)<8) return;navD.drag=true;ui.navDrag=true;}
+  e.preventDefault();
+  const n=navTabs().length,rel=x-navBox().getBoundingClientRect().left;
+  const cx=Math.max(navCenter(0),Math.min(navCenter(n-1),rel));
+  moveInd(cx,false);
+  const near=nearestNav(cx),cur=TAB_ORDER.indexOf(ui.tab);
+  if(near!==cur && near<TAB_ORDER.length){
+    ui.dir=near>cur?'l':'r';
+    ui.tab=TAB_ORDER[near];
+    if(ui.tab==='tx') ui.month=ui.month||today().slice(0,7);
+    render();window.scrollTo(0,0);
+    navTabs().forEach((t,k)=>{const on=TAB_ORDER[k]===ui.tab;t.classList.toggle('on',on);if(on) t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
+    moveInd(cx,false);
+  }
+},{passive:false});
+navEl.addEventListener('touchend',e=>{
+  if(!navD) return;
+  const d=navD;navD=null;
+  if(!d.drag){placeNav();return;}
+  e.preventDefault();
+  ui.navDrag=false;
+  render();
+},{passive:false});
+navEl.addEventListener('touchcancel',()=>{
+  const d=navD;navD=null;
+  if(d&&d.drag){ui.navDrag=false;render();} else placeNav();
 },{passive:true});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;const l=$('#txList');if(l) l.innerHTML=txListHtml();}
