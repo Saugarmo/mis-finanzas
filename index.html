@@ -1021,8 +1021,7 @@ function screenHome(){
   h+='<div class="rh"><b>Movimientos recientes</b><button data-act="go-tx">Ver todo</button></div><div class="rl">';
   if(rec.length) h+=rec.map(t=>{
     const lab=t.note||t.category,d=pd(t.date);
-    const col=t.type==='ingreso'?'#B8F2A0':((t.category||'').length%2?'#E1FF0F':'#CEC7FE');
-    return '<button class="dcard ri" data-act="edit-tx" data-id="'+t.id+'"><div class="av" style="background:'+col+'">'+esc(lab.charAt(0).toUpperCase())+'</div><div class="tx"><b>'+esc(lab)+'</b><small>'+esc(t.category)+' · '+d.getDate()+' '+MON_S[d.getMonth()]+'</small></div><div class="am" style="color:'+(t.type==='ingreso'?'var(--inc)':'var(--ink)')+'">'+(t.type==='ingreso'?'+':'-')+M(t.amount)+'</div></button>';
+    return '<button class="dcard ri" data-act="edit-tx" data-id="'+t.id+'">'+txIcoHtml(t)+'<div class="tx"><b>'+esc(lab)+'</b><small>'+esc(t.category)+' · '+d.getDate()+' '+MON_S[d.getMonth()]+'</small></div><div class="am" style="color:'+(t.type==='ingreso'?'var(--inc)':'var(--ink)')+'">'+(t.type==='ingreso'?'+':'-')+M(t.amount)+'</div></button>';
   }).join('');
   else h+='<div class="dcard ri" style="color:#B5BDB2">Aún no hay movimientos. Toca + para anotar el primero.</div>';
   return h+'</div>';
@@ -1106,6 +1105,11 @@ function screenAccounts(){
   if(inv.length) h+='<button class="btn ghost wide" style="margin-top:12px" data-act="go-inv">Ver mis inversiones</button>';
   return h+'<button class="btn primary wide" style="margin-top:16px" data-act="add-account">Agregar cuenta</button>';
 }
+// Ícono de un movimiento: el mismo en Inicio y en Movimientos (logo si la plataforma tiene, si no, ícono de categoría).
+function txIcoHtml(t){
+  const c=catInfo(t.type,t.category);
+  return t.platform&&PLAT_LOGO[t.platform]?logoIcon('plat',t.platform,c.c,''):'<span class="ico" style="--c:'+c.c+'">'+ic(c.e,20)+'</span>';
+}
 function screenProfile(){
   const name=(S.settings.name||'').trim()||'Amigo';
   const pr=(g,label,right,act)=>'<button class="row" data-act="'+act+'"><span class="ico" style="--c:var(--pico);color:var(--pico)">'+ic(g,20)+'</span><span class="t"><b>'+label+'</b></span><span class="a" style="font-size:14px;color:var(--muted)">'+right+'</span></button>';
@@ -1147,7 +1151,7 @@ function txListHtml(){
   return Object.keys(groups).sort().reverse().map(day=>
     '<div class="day">'+esc(dayLabel(day))+'</div><div class="list">'+groups[day].map(t=>{
       const c=catInfo(t.type,t.category);
-      return '<button class="row" data-act="edit-tx" data-id="'+t.id+'">'+(t.platform&&PLAT_LOGO[t.platform]?logoIcon('plat',t.platform,c.c,''):'<span class="ico" style="--c:'+c.c+'">'+ic(c.e,20)+'</span>')+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
+      return '<button class="row" data-act="edit-tx" data-id="'+t.id+'">'+txIcoHtml(t)+'<span class="t"><b>'+esc(t.note||t.category)+'</b><small>'+esc((t.platform&&platLabel(t.platform))||t.category)+(t.fee?(t.pay==='transferencia'?' · transferencia ':' · IVA '+t.feePct+' % ')+'('+fmt(t.fee)+')':'')+(t.accountId?', '+esc(accName(t.accountId)):'')+'</small></span><span class="a '+(t.type==='ingreso'?'pos':'')+'">'+(t.type==='ingreso'?'+':'−')+M(t.amount)+'</span></button>';
     }).join('')+'</div>').join('');
 }
 function screenTx(){
