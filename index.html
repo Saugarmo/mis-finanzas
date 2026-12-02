@@ -460,6 +460,12 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#08080A;bord
 .tagchip:active{transform:scale(.9)}
 .tagchip.ico{width:44px;padding:0;justify-content:center;border-radius:16px}
 .tagchip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.kpad{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 16px 6px}
+.kp-on .kpad{display:grid}
+.kpad button{height:50px;border-radius:16px;border:0;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 22px var(--fd);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),background-color .15s}
+.kpad button:active{transform:scale(.92);background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
+.kpad .kok{grid-column:1/-1;height:46px;background:var(--accent);color:var(--accent-ink);font-size:17px}
+.kpad .kok:active{background:var(--accent)}
 .tkvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tkv{background:color-mix(in srgb,var(--muted) 10%,transparent);border-radius:16px;padding:10px 12px;min-width:0}
 .tkv.full{grid-column:1/-1}
@@ -652,6 +658,7 @@ const IC={
   briefcase:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>',
   pin:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
   tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+  backspace:'<path d="M9.5 5H20v14H9.5L4 12z"/><path d="M12.5 9.5l4 5M16.5 9.5l-4 5"/>',
   chevd:'<path d="M6 9l6 6 6-6"/>',
   chart:'<path d="M4 4v16h16"/><path d="M8 15l4-4 3 3 5-6"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>',
@@ -1510,7 +1517,7 @@ function fieldHtml(f,vals){
   }
   if(f.type==='chips') return '<div class="'+cls+'">'+lab+'<div class="chips">'+optsOf(f,vals).map(o=>'<button type="button" class="chip'+(String(v)===String(o.v)?' on':'')+'" data-chip="'+k+'" data-val="'+esc(o.v)+'">'+(o.img?'<img class="pl" src="'+o.img+'" alt="">':(o.e?ic(o.e,16):''))+esc(o.l)+'</button>').join('')+'</div></div>';
   if(f.type==='select') return '<label class="'+cls+'">'+lab+'<select data-k="'+k+'">'+optsOf(f,vals).map(o=>'<option value="'+esc(o.v)+'"'+(String(v)===String(o.v)?' selected':'')+'>'+esc(o.l)+'</option>').join('')+'</select></label>';
-  if(f.type==='big') return '<label class="fld big"><span class="sr" style="position:absolute;left:-9999px">Monto</span><div class="bigwrap"><span class="cur">'+esc(curSym())+'</span><input data-k="'+k+'" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(v)+'"></div></label>';
+  if(f.type==='big') return '<label class="fld big"><span class="sr" style="position:absolute;left:-9999px">Monto</span><div class="bigwrap"><span class="cur">'+esc(curSym())+'</span><input data-k="'+k+'" inputmode="'+(f.pad?'none':'decimal')+'"'+(f.pad?' data-pad':'')+' autocomplete="off" placeholder="0,00" value="'+esc(v)+'"></div></label>';
   if(f.type==='money'||f.type==='num') return '<label class="'+cls+'">'+lab+'<input data-k="'+k+'" inputmode="decimal" autocomplete="off" placeholder="'+esc(f.ph||'')+'" value="'+esc(v)+'">'+hint+'</label>';
   if(f.type==='int') return '<label class="'+cls+'">'+lab+'<input data-k="'+k+'" inputmode="numeric" autocomplete="off" placeholder="'+esc(f.ph||'')+'" value="'+esc(v)+'">'+hint+'</label>';
   if(f.type==='date') return '<label class="'+cls+'">'+lab+'<input type="date" data-k="'+k+'" value="'+esc(v)+'"></label>';
@@ -1539,6 +1546,28 @@ function collect(cfg,vals){
   }
   return {out:out};
 }
+// Teclado numérico propio para montos: no abre el teclado del sistema.
+const KP_KEYS=['1','2','3','4','5','6','7','8','9',',','0','back'];
+function setupPad(sheet){
+  sheet.querySelector('.sheet-f').insertAdjacentHTML('beforebegin','<div class="kpad" aria-label="Teclado numérico">'+KP_KEYS.map(k=>k==='back'?'<button type="button" data-kp="back" aria-label="Borrar">'+ic('backspace',22)+'</button>':'<button type="button" data-kp="'+k+'">'+k+'</button>').join('')+'<button type="button" class="kok" data-kp="ok">Listo</button></div>');
+  const pad=sheet.querySelector('.kpad');
+  pad.addEventListener('pointerdown',e=>e.preventDefault());
+  pad.addEventListener('click',e=>{
+    const b=e.target.closest('[data-kp]');if(!b) return;
+    const inp=sheet.querySelector('[data-pad]');if(!inp) return;
+    const k=b.getAttribute('data-kp');
+    if(k==='ok'){sheet.classList.remove('kp-on');inp.blur();return;}
+    let v=String(inp.value||'');
+    if(k==='back') v=v.slice(0,-1);
+    else if(k===','){if(v.indexOf(',')<0) v=(v||'0')+',';}
+    else{const d=v.indexOf(',');if(d>=0&&v.length-d>2) return;if(v.replace(/\D/g,'').length>=9) return;v=(v===''||v==='0')?k:v+k;}
+    inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  sheet.addEventListener('focusin',e=>{
+    if(e.target.closest&&e.target.closest('.kpad')) return;
+    sheet.classList.toggle('kp-on',!!(e.target.hasAttribute&&e.target.hasAttribute('data-pad')));
+  });
+}
 function openForm(cfg){
   DD_OPEN='';
   const vals=Object.assign({},cfg.values||{});
@@ -1557,6 +1586,7 @@ function openForm(cfg){
       body.scrollTop=st;
       placeSegs();
     };
+    if(cfg.fields.some(f=>f.pad)) setupPad(sheet);
     draw();
     const err=m=>{$('#ferr',sheet).textContent=m||'';};
     const submit=()=>{
@@ -1633,7 +1663,7 @@ function txForm(tx,preType){
     focus:edit?null:'amount',
     fields:[
       {key:'type',type:'seg',options:[{v:'gasto',l:'Gasto'},{v:'ingreso',l:'Ingreso'}]},
-      {key:'amount',type:'big',req:true,pos:true,name:'Monto'},
+      {key:'amount',type:'big',req:true,pos:true,name:'Monto',pad:true},
       {key:'calc',type:'info',showIf:feeApplies,text:cardCalcHtml},
       {key:'category',type:'dd',label:'Categoría',options:v=>CATS[v.type].map(c=>({v:c[0],l:c[0],e:c[1]}))},
       {key:'platform',type:'dd',label:'Plataforma (opcional)',showIf:v=>v.type==='gasto'&&(PLAT_BY_CAT[v.category]||[]).length>0,options:v=>[{v:'',l:'Ninguna'}].concat((PLAT_BY_CAT[v.category]||[]).map(k=>({v:k,l:platLabel(k),img:PLAT_LOGO[k],key:k})))},
@@ -2358,7 +2388,7 @@ navEl.addEventListener('touchcancel',()=>{
 // Hojas: se arrastran hacia abajo para cerrar; si se sueltan poco abajo, vuelven con resorte.
 let sd=null;
 document.addEventListener('touchstart',e=>{
-  if(!e.target.closest('#sheetRoot .sheet')||e.touches.length!==1||e.target.closest('input,textarea,select,.seg,.chips,.pills,.dd-list')) return;
+  if(!e.target.closest('#sheetRoot .sheet')||e.touches.length!==1||e.target.closest('input,textarea,select,.seg,.chips,.pills,.dd-list,.kpad')) return;
   const sb=e.target.closest('.sheet-b');if(sb&&sb.scrollTop>0) return;
   sd={sh:e.target.closest('.sheet'),y:e.touches[0].clientY,dy:0,started:false,t:Date.now()};
 },{passive:true});
