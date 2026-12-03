@@ -463,10 +463,20 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#08080A;bord
 .tagchip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .kpad{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 16px 6px}
 .kp-on .kpad{display:grid}
-.kpad button{height:50px;border-radius:16px;border:0;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 22px var(--fd);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),background-color .15s}
+.kpad button{height:42px;border-radius:16px;border:0;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 22px var(--fd);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),background-color .15s}
 .kpad button:active{transform:scale(.92);background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
-.kpad .kok{grid-column:1/-1;height:46px;background:var(--accent);color:var(--accent-ink);font-size:17px}
-.kpad .kok:active{background:var(--accent)}
+.kpad .kok{grid-column:1/-1;height:40px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 16px var(--fd)}
+.sheet-b>.strip{flex:1 1 calc((100% - 28px) / 3)}
+.strip input,.strip select{height:44px;border-radius:14px;font-size:14px;padding:0 8px}
+.strip input[type=date]{font-size:13px;padding:0 6px}
+.strip .dd-btn{height:44px;border-radius:14px;padding:0 10px;font-size:14px;gap:4px}
+.strip .dd-btn>svg:first-child:not(:last-child){display:none}
+.strip .dd-list{max-height:200px}
+.strip .dd-opt{height:auto;min-height:40px;padding:8px}
+.strip .dd-opt span{font-size:14px;line-height:1.2}
+.more-tog{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;width:100%;border:0;background:transparent;box-shadow:none;margin:0;color:var(--muted);font:600 14px var(--fd);cursor:pointer}
+.more-ch{display:inline-flex;transition:transform .2s}
+.more-ch.up{transform:rotate(180deg)}
 .tkvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tkv{background:color-mix(in srgb,var(--muted) 10%,transparent);border-radius:16px;padding:10px 12px;min-width:0}
 .tkv.full{grid-column:1/-1}
@@ -1507,12 +1517,13 @@ function optsOf(f,vals){return typeof f.options==='function'?f.options(vals):(f.
 function fieldHtml(f,vals){
   if(f.showIf&&!f.showIf(vals)) return '';
   const v=vals[f.key]==null?'':vals[f.key];
-  const cls='fld'+(f.half?' half':'');
+  const cls='fld'+(f.half?' half':'')+(f.strip?' strip':'');
   const lab=f.label?'<span>'+esc(f.label)+'</span>':'';
   const hint=f.hint?'<small class="hint">'+esc(f.hint)+'</small>':'';
   const k=esc(f.key);
   if(f.type==='seg') return '<div class="seg">'+optsOf(f,vals).map(o=>'<button type="button" data-chip="'+k+'" data-val="'+esc(o.v)+'" class="'+(String(v)===String(o.v)?'on':'')+'">'+esc(o.l)+'</button>').join('')+'</div>';
   if(f.type==='info') return '<div class="fld info" data-info="'+k+'">'+(f.text?f.text(vals):'')+'</div>';
+  if(f.type==='more') return '<button type="button" class="more-tog" data-more aria-expanded="'+(v?'true':'false')+'">'+(v?'Menos detalles':'Más detalles')+'<span class="more-ch'+(v?' up':'')+'">'+ic('chevd',16)+'</span></button>';
   if(f.type==='dd'){const opts=optsOf(f,vals);const cur=opts.find(o=>String(o.v)===String(v))||opts[0]||{l:'',v:''};const open=DD_OPEN===f.key;const pic=o=>o.key!=null?logoPick('plat',o.key,o.l):(o.e?ic(o.e,18):'');return '<div class="'+cls+' dd'+(open?' open':'')+'">'+lab+'<button type="button" class="dd-btn" data-dd-toggle="'+k+'" aria-expanded="'+(open?'true':'false')+'">'+pic(cur)+'<span>'+esc(cur.l)+'</span>'+ic('chevd',16)+'</button><div class="dd-list"'+(open?'':' hidden')+'>'+opts.map(o=>'<button type="button" class="dd-opt'+(String(v)===String(o.v)?' on':'')+'" data-chip="'+k+'" data-val="'+esc(o.v)+'">'+pic(o)+'<span>'+esc(o.l)+'</span></button>').join('')+'</div></div>';}
   if(f.type==='tagpick'){
     const sel=parseTags(v),all=TAG_SUGGEST.concat(sel.filter(t=>TAG_SUGGEST.indexOf(t)<0)),solo=vals.tagview==='icon';
@@ -1529,6 +1540,7 @@ function fieldHtml(f,vals){
 function collect(cfg,vals){
   const out={};
   for(const f of cfg.fields){
+    if(f.type==='more') continue;
     const nm=f.label||f.name||'Monto';
     if(f.showIf&&!f.showIf(vals)){out[f.key]=NUMT.indexOf(f.type)>=0?0:'';continue;}
     const v=vals[f.key];
@@ -1606,6 +1618,7 @@ function openForm(cfg){
       if(tg){const kk=tg.getAttribute('data-dd-toggle');DD_OPEN=DD_OPEN===kk?'':kk;draw();return;}
       const tt=e.target.closest('[data-tagtoggle]');
       if(tt){const tk=tt.getAttribute('data-tagtoggle'),tv=tt.getAttribute('data-val'),arr=parseTags(vals[tk]),at=arr.indexOf(tv);if(at>=0) arr.splice(at,1);else if(arr.length<8) arr.push(tv);vals[tk]=arr.join(', ');draw();return;}
+      if(e.target.closest('[data-more]')){vals.more=!vals.more;draw();return;}
       const c=e.target.closest('[data-chip]');
       if(c){DD_OPEN='';vals[c.getAttribute('data-chip')]=c.getAttribute('data-val');if(cfg.onChange) cfg.onChange(c.getAttribute('data-chip'),vals);draw();return;}
       if(e.target.closest('[data-submit]')) submit();
@@ -1662,20 +1675,21 @@ function txForm(tx,preType){
   const pt=preType==='ingreso'?'ingreso':'gasto';
   openForm({
     title:edit?'Editar movimiento':'Nuevo movimiento',
-    values:edit?{type:tx.type,amount:ns(round2(tx.amount-(tx.fee||0))),category:tx.category,platform:tx.platform||'',pay:tx.pay||'efectivo',opPay:tx.opPay||'',account:tx.accountId||'',date:tx.date,note:tx.note||'',tags:(tx.tags||[]).join(', '),tagview:TAG_VIEW}:{type:pt,amount:'',category:CATS[pt][0][0],platform:'',pay:'efectivo',opPay:'',account:defAcc(),date:today(),note:'',tags:'',tagview:TAG_VIEW},
+    values:edit?{type:tx.type,amount:ns(round2(tx.amount-(tx.fee||0))),category:tx.category,platform:tx.platform||'',pay:tx.pay||'efectivo',opPay:tx.opPay||'',account:tx.accountId||'',date:tx.date,note:tx.note||'',tags:(tx.tags||[]).join(', '),tagview:TAG_VIEW,more:!!(tx.note||tx.platform||(tx.tags&&tx.tags.length))}:{type:pt,amount:'',category:CATS[pt][0][0],platform:'',pay:'efectivo',opPay:'',account:defAcc(),date:today(),note:'',tags:'',tagview:TAG_VIEW,more:false},
     focus:edit?null:'amount',
     fields:[
       {key:'type',type:'seg',options:[{v:'gasto',l:'Gasto'},{v:'ingreso',l:'Ingreso'}]},
       {key:'amount',type:'big',req:true,pos:true,name:'Monto',pad:true},
       {key:'calc',type:'info',showIf:feeApplies,text:cardCalcHtml},
       {key:'category',type:'dd',label:'Categoría',options:v=>CATS[v.type].map(c=>({v:c[0],l:c[0],e:c[1]}))},
-      {key:'platform',type:'dd',label:'Plataforma (opcional)',showIf:v=>v.type==='gasto'&&(PLAT_BY_CAT[v.category]||[]).length>0,options:v=>[{v:'',l:'Ninguna'}].concat((PLAT_BY_CAT[v.category]||[]).map(k=>({v:k,l:platLabel(k),img:PLAT_LOGO[k],key:k})))},
-      {key:'pay',type:'dd',label:'Forma de pago',showIf:v=>v.type==='gasto',options:v=>CARD_ONLY[v.platform]?PAY_OPTS.filter(o=>o.v==='debito'||o.v==='credito'):PAY_OPTS},
-      {key:'account',type:'select',label:'Cuenta',options:accOptions(),half:true},
-      {key:'date',type:'date',label:'Fecha',req:true,half:true},
-      {key:'note',type:'text',label:'Nota (opcional)',ph:'Ej. almuerzo con el equipo'},
-      {key:'tagview',type:'seg',options:[{v:'both',l:'Icono y texto'},{v:'icon',l:'Solo icono'}]},
-      {key:'tags',type:'tagpick',label:'Etiquetas (opcional)'}
+      {key:'more',type:'more'},
+      {key:'platform',type:'dd',label:'Plataforma (opcional)',showIf:v=>v.more&&v.type==='gasto'&&(PLAT_BY_CAT[v.category]||[]).length>0,options:v=>[{v:'',l:'Ninguna'}].concat((PLAT_BY_CAT[v.category]||[]).map(k=>({v:k,l:platLabel(k),img:PLAT_LOGO[k],key:k})))},
+      {key:'note',type:'text',label:'Nota (opcional)',showIf:v=>v.more,ph:'Ej. almuerzo con el equipo'},
+      {key:'tagview',type:'seg',showIf:v=>v.more,options:[{v:'both',l:'Icono y texto'},{v:'icon',l:'Solo icono'}]},
+      {key:'tags',type:'tagpick',label:'Etiquetas (opcional)',showIf:v=>v.more},
+      {key:'account',type:'select',label:'Cuenta',options:accOptions(),strip:true},
+      {key:'pay',type:'dd',label:'Forma de pago',strip:true,showIf:v=>v.type==='gasto',options:v=>CARD_ONLY[v.platform]?PAY_OPTS.filter(o=>o.v==='debito'||o.v==='credito'):PAY_OPTS},
+      {key:'date',type:'date',label:'Fecha',req:true,strip:true}
     ],
     onChange:(k,v)=>{if(k==='tagview') TAG_VIEW=v.tagview;if(k==='type') v.category=CATS[v.type][0][0];if(k==='type'||k==='category') v.platform='';if(CARD_ONLY[v.platform]&&v.pay!=='debito'&&v.pay!=='credito') v.pay='debito';},
     live:(v,sheet)=>{const el=sheet.querySelector('[data-info]');if(el) el.innerHTML=cardCalcHtml(v);},
