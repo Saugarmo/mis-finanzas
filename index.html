@@ -461,19 +461,11 @@ html[data-theme="light"] .acard:not(.main){background:#F4F5F1;color:#08080A;bord
 .tagchip:active{transform:scale(.9)}
 .tagchip.ico{width:44px;padding:0;justify-content:center;border-radius:16px}
 .tagchip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.kpad{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 16px 6px}
+.kpad{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 16px 4px}
 .kp-on .kpad{display:grid}
-.kpad button{height:42px;border-radius:16px;border:0;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 22px var(--fd);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),background-color .15s}
+.kpad button{height:36px;border-radius:16px;border:0;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 22px var(--fd);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1),background-color .15s}
 .kpad button:active{transform:scale(.92);background:color-mix(in srgb,var(--accent) 35%,var(--surface))}
-.kpad .kok{grid-column:1/-1;height:40px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 16px var(--fd)}
-.sheet-b>.strip{flex:1 1 calc((100% - 28px) / 3)}
-.strip input,.strip select{height:44px;border-radius:14px;font-size:14px;padding:0 8px}
-.strip input[type=date]{font-size:13px;padding:0 6px}
-.strip .dd-btn{height:44px;border-radius:14px;padding:0 10px;font-size:14px;gap:4px}
-.strip .dd-btn>svg:first-child:not(:last-child){display:none}
-.strip .dd-list{max-height:200px}
-.strip .dd-opt{height:auto;min-height:40px;padding:8px}
-.strip .dd-opt span{font-size:14px;line-height:1.2}
+.kpad .kok{grid-column:1/-1;height:36px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--ink);font:700 16px var(--fd)}
 .more-tog{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;width:100%;border:0;background:transparent;box-shadow:none;margin:0;color:var(--muted);font:600 14px var(--fd);cursor:pointer}
 .more-ch{display:inline-flex;transition:transform .2s}
 .more-ch.up{transform:rotate(180deg)}
@@ -1517,7 +1509,7 @@ function optsOf(f,vals){return typeof f.options==='function'?f.options(vals):(f.
 function fieldHtml(f,vals){
   if(f.showIf&&!f.showIf(vals)) return '';
   const v=vals[f.key]==null?'':vals[f.key];
-  const cls='fld'+(f.half?' half':'')+(f.strip?' strip':'');
+  const cls='fld'+(f.half?' half':'');
   const lab=f.label?'<span>'+esc(f.label)+'</span>':'';
   const hint=f.hint?'<small class="hint">'+esc(f.hint)+'</small>':'';
   const k=esc(f.key);
@@ -1687,9 +1679,9 @@ function txForm(tx,preType){
       {key:'note',type:'text',label:'Nota (opcional)',showIf:v=>v.more,ph:'Ej. almuerzo con el equipo'},
       {key:'tagview',type:'seg',showIf:v=>v.more,options:[{v:'both',l:'Icono y texto'},{v:'icon',l:'Solo icono'}]},
       {key:'tags',type:'tagpick',label:'Etiquetas (opcional)',showIf:v=>v.more},
-      {key:'account',type:'select',label:'Cuenta',options:accOptions(),strip:true},
-      {key:'pay',type:'dd',label:'Forma de pago',strip:true,showIf:v=>v.type==='gasto',options:v=>CARD_ONLY[v.platform]?PAY_OPTS.filter(o=>o.v==='debito'||o.v==='credito'):PAY_OPTS},
-      {key:'date',type:'date',label:'Fecha',req:true,strip:true}
+      {key:'account',type:'select',label:'Cuenta',options:accOptions(),half:true},
+      {key:'date',type:'date',label:'Fecha',req:true,half:true},
+      {key:'pay',type:'dd',label:'Forma de pago',showIf:v=>v.type==='gasto',options:v=>CARD_ONLY[v.platform]?PAY_OPTS.filter(o=>o.v==='debito'||o.v==='credito'):PAY_OPTS}
     ],
     onChange:(k,v)=>{if(k==='tagview') TAG_VIEW=v.tagview;if(k==='type') v.category=CATS[v.type][0][0];if(k==='type'||k==='category') v.platform='';if(CARD_ONLY[v.platform]&&v.pay!=='debito'&&v.pay!=='credito') v.pay='debito';},
     live:(v,sheet)=>{const el=sheet.querySelector('[data-info]');if(el) el.innerHTML=cardCalcHtml(v);},
